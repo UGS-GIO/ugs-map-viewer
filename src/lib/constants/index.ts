@@ -1,5 +1,10 @@
 export const PROD_GEOSERVER_URL = 'https://ugs-geoserver-prod-flbcoqv7oa-uc.a.run.app/geoserver';
 export const PROD_POSTGREST_URL = 'https://postgrest-seamlessgeolmap-734948684426.us-central1.run.app';
+/**
+ * Staging PostgREST endpoint for groundwater tables (ugs_ngwmn_lithology,
+ * ugs_gw_notes, ugs_gw_manualdata) until ingested into the warehouse
+ * (ugs-warehouse#703 / dataELT#770) and switched to STAC geoparquet assets.
+ */
 export const GROUNDWATER_POSTGREST_URL = 'https://ugs-koop-734948684426.us-west3.run.app';
 export const HAZARDS_WORKSPACE = 'hazards';
 export const ENERGY_MINERALS_WORKSPACE = 'energy_mineral';

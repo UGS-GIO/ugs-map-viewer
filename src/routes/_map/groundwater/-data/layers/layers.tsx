@@ -13,6 +13,16 @@ import { LayerProps, WMSLayerProps } from "@/lib/types/mapping-types";
 //    `stacAsset: 'ugs_gw_notes'`, `stacAsset: 'ugs_gw_manualdata'`, etc.
 // ============================================================================
 
+/**
+ * Format a date string in UTC so date-only strings don't roll back to the
+ * previous day in timezones west of UTC.
+ */
+export const formatDate = (v: unknown): string => {
+    if (!v) return '—';
+    const d = new Date(String(v));
+    return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString(undefined, { timeZone: 'UTC' });
+};
+
 // --- Well & Spring Locations (Point Monitoring Locations) ---
 export const monitoringLocationsLayerName = 'ugs_ngwmn_monitoring_locations';
 export const monitoringLocationsWMSTitle = 'Well & Spring Locations';
@@ -79,7 +89,7 @@ export const monitoringLocationsWMSConfig: WMSLayerProps = {
                     headers: { 'Accept': 'application/json' },
                     displayAs: 'outline',
                     displayFields: [
-                        { field: 'datetime', label: 'Date', transform: (v) => v ? new Date(String(v)).toLocaleDateString() : '—' },
+                        { field: 'datetime', label: 'Date', transform: formatDate },
                         { field: 'note', label: 'Note' },
                     ],
                     sortBy: 'datetime',
@@ -94,7 +104,7 @@ export const monitoringLocationsWMSConfig: WMSLayerProps = {
                     headers: { 'Accept': 'application/json' },
                     displayAs: 'table',
                     displayFields: [
-                        { field: 'readingdate', label: 'Date', transform: (v) => v ? new Date(String(v)).toLocaleDateString() : '—' },
+                        { field: 'readingdate', label: 'Date', transform: formatDate },
                         { field: 'waterelevation', label: 'Water Elev (ft)', format: 'number' },
                         { field: 'dtwbelowcasing', label: 'Depth to Water (ft)', format: 'number' },
                         { field: 'conductivity', label: 'Conductivity (µS/cm)', format: 'number' },
@@ -144,7 +154,7 @@ export const siteAreasWMSConfig: WMSLayerProps = {
                     headers: { 'Accept': 'application/json' },
                     displayAs: 'outline',
                     displayFields: [
-                        { field: 'datetime', label: 'Date', transform: (v) => v ? new Date(String(v)).toLocaleDateString() : '—' },
+                        { field: 'datetime', label: 'Date', transform: formatDate },
                         { field: 'note', label: 'Note' },
                     ],
                     sortBy: 'datetime',

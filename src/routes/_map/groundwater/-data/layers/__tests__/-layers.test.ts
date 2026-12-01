@@ -4,10 +4,28 @@ import layersConfig, {
     monitoringLocationsLayerName,
     siteAreasTitle,
     siteAreasLayerName,
+    formatDate,
 } from '../layers';
 import type { WMSLayerProps } from '@/lib/types/mapping-types';
 
 describe('groundwater layer configuration', () => {
+    describe('formatDate helper', () => {
+        it('formats valid ISO dates in UTC without local day shift', () => {
+            expect(formatDate('2023-10-27')).toBe(new Date('2023-10-27').toLocaleDateString(undefined, { timeZone: 'UTC' }));
+            expect(formatDate('2009-06-10T00:00:00')).toBe(new Date('2009-06-10T00:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC' }));
+        });
+
+        it('returns placeholder for null, undefined, or empty string', () => {
+            expect(formatDate(null)).toBe('—');
+            expect(formatDate(undefined)).toBe('—');
+            expect(formatDate('')).toBe('—');
+        });
+
+        it('returns original string if value is not a valid date', () => {
+            expect(formatDate('invalid-date')).toBe('invalid-date');
+        });
+    });
+
     it('contains both monitoring locations and site areas layers', () => {
         expect(layersConfig).toHaveLength(2);
         const titles = layersConfig.map(l => l.title);
@@ -49,12 +67,16 @@ describe('groundwater layer configuration', () => {
             expect(notes?.displayAs).toBe('outline');
             expect(notes?.targetField).toBe('altlocationid');
             expect(notes?.matchingField).toBe('typeid');
+            const noteDateField = notes?.displayFields?.find(f => f.field === 'datetime');
+            expect(noteDateField?.transform).toBe(formatDate);
 
             const waterLevels = related?.find(r => r.fieldLabel === 'Water Level Measurements');
             expect(waterLevels).toBeDefined();
             expect(waterLevels?.displayAs).toBe('table');
             expect(waterLevels?.targetField).toBe('altlocationid');
             expect(waterLevels?.matchingField).toBe('locationid');
+            const readingDateField = waterLevels?.displayFields?.find(f => f.field === 'readingdate');
+            expect(readingDateField?.transform).toBe(formatDate);
         });
     });
 
@@ -78,6 +100,8 @@ describe('groundwater layer configuration', () => {
             expect(notes).toBeDefined();
             expect(notes?.targetField).toBe('siteid');
             expect(notes?.matchingField).toBe('typeid');
+            const siteDateField = notes?.displayFields?.find(f => f.field === 'datetime');
+            expect(siteDateField?.transform).toBe(formatDate);
         });
     });
 });
