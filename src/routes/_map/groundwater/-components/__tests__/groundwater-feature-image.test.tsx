@@ -61,7 +61,7 @@ describe('getGroundwaterImageUrl', () => {
 });
 
 describe('GroundwaterFeatureImage component', () => {
-    it('renders null when feature has no imagepath', () => {
+    it('renders fallback placeholder when monitoring location has no imagepath', () => {
         const feature: ExtendedFeature = {
             type: 'Feature',
             namespace: 'Well & Spring Locations',
@@ -73,18 +73,21 @@ describe('GroundwaterFeatureImage component', () => {
         };
 
         const { container } = renderComponent(<GroundwaterFeatureImage feature={feature} />);
-        expect(container.innerHTML).toBe('');
+        const img = container.querySelector('img');
+        expect(img).toBeDefined();
+        expect(img?.getAttribute('src')).toBe(
+            `${GROUNDWATER_PHOTO_BASE_URL}/${encodeURIComponent('images/no-image-available-new.png')}?alt=media`
+        );
     });
 
-    it('renders null when imagepath is empty string', () => {
+    it('renders null when non-monitoring location (e.g. site area) has no imagepath', () => {
         const feature: ExtendedFeature = {
             type: 'Feature',
-            namespace: 'Well & Spring Locations',
+            namespace: 'Site Areas',
             geometry: { type: 'Point', coordinates: [-112, 40] },
             properties: {
-                locationid: '123',
-                locationname: 'Test Location',
-                imagepath: '',
+                siteid: 12,
+                name: 'Study Area 12',
             },
         };
 
@@ -113,7 +116,7 @@ describe('GroundwaterFeatureImage component', () => {
         expect(img?.getAttribute('alt')).toBe('Well P1097');
     });
 
-    it('gracefully hides when image encounters error', () => {
+    it('falls back to placeholder when photo encounters error', () => {
         const feature: ExtendedFeature = {
             type: 'Feature',
             namespace: 'Well & Spring Locations',
@@ -133,6 +136,10 @@ describe('GroundwaterFeatureImage component', () => {
             img?.dispatchEvent(new Event('error'));
         });
 
-        expect(container.innerHTML).toBe('');
+        // After initial photo error, it falls back to the placeholder image
+        const fallbackImg = container.querySelector('img');
+        expect(fallbackImg?.getAttribute('src')).toBe(
+            `${GROUNDWATER_PHOTO_BASE_URL}/${encodeURIComponent('images/no-image-available-new.png')}?alt=media`
+        );
     });
 });
