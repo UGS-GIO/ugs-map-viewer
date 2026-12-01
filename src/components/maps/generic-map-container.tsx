@@ -295,6 +295,8 @@ interface GenericMapContainerProps {
   popupHeaderRender?: (popupContent: LayerContentProps[]) => React.ReactNode
   /** Optional render-prop for content shown under each layer's heading in the popup */
   popupLayerHeaderRender?: (layer: LayerContentProps) => React.ReactNode
+  /** Optional render-prop for content shown at the top of each feature card in the popup, above the zoom button */
+  popupFeatureTopRender?: (feature: ExtendedFeature, layer: LayerContentProps) => React.ReactNode
   /** Optional render-prop for content shown inside each feature card in the popup */
   popupFeatureRender?: (feature: ExtendedFeature, layer: LayerContentProps) => React.ReactNode
   /** Optional predicate; features for which it returns false are hidden from the popup */
@@ -312,6 +314,7 @@ export default function GenericMapContainer({
   disableExport = false,
   popupHeaderRender,
   popupLayerHeaderRender,
+  popupFeatureTopRender,
   popupFeatureRender,
   popupFeatureFilter,
 }: GenericMapContainerProps) {
@@ -740,6 +743,7 @@ export default function GenericMapContainer({
                   activeFeatures={highlightedFeatures}
                   clickPoint={clickPoint}
                   layerHeaderExtras={popupLayerHeaderRender}
+                  featureTopExtras={popupFeatureTopRender}
                   featureExtras={popupFeatureRender}
                   onBeforeZoom={collapseSheetBeforeZoom}
                 />
@@ -803,6 +807,7 @@ export default function GenericMapContainer({
               clickPoint={clickPoint}
               headerExtras={popupHeaderRender?.(popupContent)}
               layerHeaderExtras={popupLayerHeaderRender}
+              featureTopExtras={popupFeatureTopRender}
               featureExtras={popupFeatureRender}
               onBeforeZoom={collapseSheetBeforeZoom}
             />

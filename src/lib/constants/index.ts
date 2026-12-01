@@ -6,6 +6,13 @@ export const PROD_POSTGREST_URL = 'https://postgrest-seamlessgeolmap-73494868442
  * (ugs-warehouse#703 / dataELT#770) and switched to STAC geoparquet assets.
  */
 export const GROUNDWATER_POSTGREST_URL = 'https://ugs-koop-734948684426.us-west3.run.app';
+/**
+ * Groundwater monitoring location photos base URL.
+ * Currently hosted on Firebase Storage; will transition to maps-assets CDN
+ * once migrated to the public warehouse bucket.
+ */
+export const GROUNDWATER_PHOTO_BASE_URL =
+    'https://firebasestorage.googleapis.com/v0/b/ut-dnr-ugs-gwmapportal-prod.appspot.com/o';
 export const HAZARDS_WORKSPACE = 'hazards';
 export const ENERGY_MINERALS_WORKSPACE = 'energy_mineral';
 export const GEN_GIS_WORKSPACE = 'gen_gis';
