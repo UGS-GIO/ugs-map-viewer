@@ -41,9 +41,7 @@ function MultiSelectGrid({ schema, state, field, onChange }: FieldProps<Extract<
     const v = state[field.field];
     const selected = v && (v.kind === 'multiSelect' || v.kind === 'containsAny') ? v.values : [];
     const filtered = field.optionLabelFilter ? options.filter(field.optionLabelFilter) : options;
-    const displayOptions = field.optionSort === 'alphabetical'
-        ? [...filtered].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }))
-        : filtered;
+    const displayOptions = filtered;
 
     const optionIdPrefix = useId();
 
@@ -91,9 +89,7 @@ function MultiSelectComboboxField({ schema, state, field, onChange }: FieldProps
     });
     const rawOptions = data?.options ?? [];
     const filtered = field.optionLabelFilter ? rawOptions.filter(field.optionLabelFilter) : rawOptions;
-    const options = field.optionSort === 'alphabetical'
-        ? [...filtered].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }))
-        : filtered;
+    const options = filtered;
     const counts = data?.counts ?? {};
     const value = state[field.field];
     const selected = value && (value.kind === 'multiSelect' || value.kind === 'containsAny') ? value.values : [];

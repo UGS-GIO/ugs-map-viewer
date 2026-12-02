@@ -56,8 +56,15 @@ export const useDistinctFieldOptions = ({
     const parquetQuery = useQuery({
         queryKey: ['distinct-field-options', 'parquet', parquetUrl, field.field, predicates, splitCommaDelimited, optionSort],
         queryFn: async (): Promise<FieldOptions> => {
+            if (!parquetUrl) {
+                return { options: [], counts: {}, totals: {} };
+            }
             const { queryParquetFieldOptions } = await import('@/lib/duckdb/client');
-            return queryParquetFieldOptions({ url: parquetUrl!, field: field.field, predicates, splitCommaDelimited, sortBy: optionSort });
+            const res = await queryParquetFieldOptions({ url: parquetUrl, field: field.field, predicates, splitCommaDelimited, sortBy: optionSort });
+            if (optionSort === 'alphabetical') {
+                res.options.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
+            }
+            return res;
         },
         enabled: enabled && !!parquetUrl,
         placeholderData: keepPreviousData,
