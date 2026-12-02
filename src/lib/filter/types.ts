@@ -28,6 +28,8 @@ export type FilterFieldKind =
         optionStrokes?: Record<string, string>;
         /** Optional label overrides for each value (e.g. skip 'Other / Unknown'). */
         optionLabelFilter?: (label: string) => boolean;
+        /** Sort order for dropdown options: 'count' (default, highest record count first) or 'alphabetical' (A-Z). */
+        optionSort?: 'count' | 'alphabetical';
     }
     /** Substring match against a comma-delimited column (e.g. `box_type_codes`). */
     | {
@@ -41,6 +43,8 @@ export type FilterFieldKind =
         optionStrokes?: Record<string, string>;
         /** Optional label filter to hide certain options. */
         optionLabelFilter?: (label: string) => boolean;
+        /** Sort order for dropdown options: 'count' (default, highest record count first) or 'alphabetical' (A-Z). */
+        optionSort?: 'count' | 'alphabetical';
     }
     /** Numeric min/max range. */
     | {

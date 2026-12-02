@@ -256,8 +256,8 @@ export const queryParquetDistinctValues = async (
  * its row (count 0) instead of vanishing. `splitCommaDelimited` counts each comma-separated token.
  */
 export const queryParquetFieldOptions = async (
-    { url, field, predicates = [], splitCommaDelimited = false }:
-        { url: string; field: string; predicates?: string[]; splitCommaDelimited?: boolean },
+    { url, field, predicates = [], splitCommaDelimited = false, sortBy = 'count' }:
+        { url: string; field: string; predicates?: string[]; splitCommaDelimited?: boolean; sortBy?: 'count' | 'alphabetical' },
 ): Promise<{ options: string[]; counts: Record<string, number>; totals: Record<string, number> }> => {
     const col = quoteIdent(field);
     const where = `${col} IS NOT NULL AND CAST(${col} AS VARCHAR) <> ''`;
@@ -271,11 +271,13 @@ export const queryParquetFieldOptions = async (
 
     const from = await materializedAttributes({ url });
 
+    const orderBy = sortBy === 'alphabetical' ? 'LOWER(v) ASC' : 'n DESC, v ASC';
+
     return withConnection(async (conn) => {
         const result = await conn.query(`
             SELECT v, COUNT(*) FILTER (WHERE "keep") AS n, COUNT(*) AS t FROM (
                 SELECT ${value} AS v, ${keep} AS "keep" FROM ${from} WHERE ${where}
-            ) WHERE v <> '' GROUP BY v ORDER BY n DESC, v ASC
+            ) WHERE v <> '' GROUP BY v ORDER BY ${orderBy}
         `);
         const options: string[] = [];
         const counts: Record<string, number> = {};

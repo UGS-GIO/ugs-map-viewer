@@ -46,3 +46,41 @@ describe('UCRC "Has Documents" filter (item 3)', () => {
         expect(kept).toEqual(['W-A', 'W-B', 'W-C'])
     })
 })
+
+describe('UCRC "Oil/Gas Field" filter (ALL-6403)', () => {
+    it('is declared as a multiSelect with optionSort: alphabetical', () => {
+        const field = ucrcFilterSchema.fields.find(f => f.field === 'field_name')
+        expect(field).toMatchObject({
+            kind: 'multiSelect',
+            field: 'field_name',
+            label: 'Oil/Gas Field',
+            optionSort: 'alphabetical',
+        })
+    })
+
+    it('generates correct MapLibre and CQL filter for selected oil/gas fields', () => {
+        const state: FilterState = {
+            field_name: { kind: 'multiSelect', values: ['Greater Aneth', 'WILDCAT'] },
+        }
+        expect(toMaplibreFilter(ucrcFilterSchema, state)).toEqual([
+            'in',
+            ['get', 'field_name'],
+            ['literal', ['Greater Aneth', 'WILDCAT']],
+        ])
+        expect(toCql(ucrcFilterSchema, state)).toBe(
+            "(field_name = 'Greater Aneth' OR field_name = 'WILDCAT')"
+        )
+    })
+
+    it('correctly escapes single quotes in field names like Hell\'s Hole', () => {
+        const state: FilterState = {
+            field_name: { kind: 'multiSelect', values: ["Hell's Hole"] },
+        }
+        expect(toMaplibreFilter(ucrcFilterSchema, state)).toEqual([
+            'in',
+            ['get', 'field_name'],
+            ['literal', ["Hell's Hole"]],
+        ])
+        expect(toCql(ucrcFilterSchema, state)).toBe("field_name = 'Hell''s Hole'")
+    })
+})

@@ -51,12 +51,20 @@ export const useDistinctFieldOptions = ({
     const { parquetUrl, isResolving } = useSchemaParquetUrl(schema, assetKey);
     const url = buildUrl(schema, field, state);
     const predicates = parquetUrl && !isRelated ? toSqlPredicates(schema, state, field.field) : [];
+    const optionSort = (field.kind === 'multiSelect' || field.kind === 'containsAny') ? field.optionSort : undefined;
 
     const parquetQuery = useQuery({
-        queryKey: ['distinct-field-options', 'parquet', parquetUrl, field.field, predicates, splitCommaDelimited],
+        queryKey: ['distinct-field-options', 'parquet', parquetUrl, field.field, predicates, splitCommaDelimited, optionSort],
         queryFn: async (): Promise<FieldOptions> => {
+            if (!parquetUrl) {
+                return { options: [], counts: {}, totals: {} };
+            }
             const { queryParquetFieldOptions } = await import('@/lib/duckdb/client');
-            return queryParquetFieldOptions({ url: parquetUrl!, field: field.field, predicates, splitCommaDelimited });
+            const res = await queryParquetFieldOptions({ url: parquetUrl, field: field.field, predicates, splitCommaDelimited, sortBy: optionSort });
+            if (optionSort === 'alphabetical') {
+                res.options.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
+            }
+            return res;
         },
         enabled: enabled && !!parquetUrl,
         placeholderData: keepPreviousData,
@@ -64,7 +72,7 @@ export const useDistinctFieldOptions = ({
     });
 
     const postgrestQuery = useQuery({
-        queryKey: ['distinct-field-options', schema.recordKey, field.field, url],
+        queryKey: ['distinct-field-options', schema.recordKey, field.field, url, optionSort],
         queryFn: async (): Promise<FieldOptions> => {
             const res = await fetch(url, {
                 headers: { Accept: 'application/json', ...(schema.tableHeaders ?? {}) },
@@ -91,7 +99,9 @@ export const useDistinctFieldOptions = ({
                     tally(raw.trim());
                 }
             }
-            if (splitCommaDelimited) out.sort();
+            if (optionSort === 'alphabetical' || splitCommaDelimited) {
+                out.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }));
+            }
             // PostgREST fetches the filtered rows only, so there is no cross-field total to show.
             return { options: out, counts, totals: counts };
         },
