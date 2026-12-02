@@ -41,21 +41,21 @@ describe('getGroundwaterImageUrl', () => {
         expect(getGroundwaterImageUrl(url)).toBe(url);
     });
 
-    it('constructs Firebase Storage URL for relative filenames', () => {
+    it('constructs CDN URL for relative filenames', () => {
         const filename = 'SunsetDr_B-107small.jpg';
-        const expected = `${GROUNDWATER_PHOTO_BASE_URL}/${encodeURIComponent('images/' + filename)}?alt=media`;
+        const expected = `${GROUNDWATER_PHOTO_BASE_URL}/${filename}`;
         expect(getGroundwaterImageUrl(filename)).toBe(expected);
     });
 
     it('handles paths that already include the images/ prefix', () => {
         const path = 'images/Snake Valley images/Site 02 photo.jpg';
-        const expected = `${GROUNDWATER_PHOTO_BASE_URL}/${encodeURIComponent(path)}?alt=media`;
+        const expected = `${GROUNDWATER_PHOTO_BASE_URL}/Snake%20Valley%20images/Site%2002%20photo.jpg`;
         expect(getGroundwaterImageUrl(path)).toBe(expected);
     });
 
     it('handles paths with leading slash', () => {
         const path = '/wetlands/P1097.JPG';
-        const expected = `${GROUNDWATER_PHOTO_BASE_URL}/${encodeURIComponent('images/wetlands/P1097.JPG')}?alt=media`;
+        const expected = `${GROUNDWATER_PHOTO_BASE_URL}/wetlands/P1097.JPG`;
         expect(getGroundwaterImageUrl(path)).toBe(expected);
     });
 });
@@ -76,7 +76,7 @@ describe('GroundwaterFeatureImage component', () => {
         const img = container.querySelector('img');
         expect(img).toBeDefined();
         expect(img?.getAttribute('src')).toBe(
-            `${GROUNDWATER_PHOTO_BASE_URL}/${encodeURIComponent('images/no-image-available-new.png')}?alt=media`
+            `${GROUNDWATER_PHOTO_BASE_URL}/no-image-available-new.png`
         );
     });
 
@@ -111,7 +111,7 @@ describe('GroundwaterFeatureImage component', () => {
         const img = container.querySelector('img');
         expect(img).toBeDefined();
         expect(img?.getAttribute('src')).toBe(
-            `${GROUNDWATER_PHOTO_BASE_URL}/${encodeURIComponent('images/wetlands/P1097.JPG')}?alt=media`
+            `${GROUNDWATER_PHOTO_BASE_URL}/wetlands/P1097.JPG`
         );
         expect(img?.getAttribute('alt')).toBe('Well P1097');
     });
@@ -139,7 +139,7 @@ describe('GroundwaterFeatureImage component', () => {
         // After initial photo error, it falls back to the placeholder image
         const fallbackImg = container.querySelector('img');
         expect(fallbackImg?.getAttribute('src')).toBe(
-            `${GROUNDWATER_PHOTO_BASE_URL}/${encodeURIComponent('images/no-image-available-new.png')}?alt=media`
+            `${GROUNDWATER_PHOTO_BASE_URL}/no-image-available-new.png`
         );
     });
 });

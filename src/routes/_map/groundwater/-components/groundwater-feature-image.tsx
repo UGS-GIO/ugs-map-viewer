@@ -9,9 +9,7 @@ import type { ExtendedFeature } from '@/components/maps/popups/types';
 export const NO_IMAGE_PLACEHOLDER = 'no-image-available-new.png';
 
 /**
- * Normalizes a groundwater feature's imagepath to an absolute URL.
- * Currently serves off Firebase Storage; easily redirected once migrated
- * to maps-assets CDN or public warehouse bucket.
+ * Normalizes a groundwater feature's imagepath to an absolute URL on maps-assets CDN.
  */
 export function getGroundwaterImageUrl(imagepath: unknown): string | null {
     if (!imagepath || typeof imagepath !== 'string') return null;
@@ -20,9 +18,12 @@ export function getGroundwaterImageUrl(imagepath: unknown): string | null {
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
         return trimmed;
     }
-    const cleanPath = trimmed.startsWith('/') ? trimmed.slice(1) : trimmed;
-    const normalizedPath = cleanPath.startsWith('images/') ? cleanPath : `images/${cleanPath}`;
-    return `${GROUNDWATER_PHOTO_BASE_URL}/${encodeURIComponent(normalizedPath)}?alt=media`;
+    let cleanPath = trimmed.startsWith('/') ? trimmed.slice(1) : trimmed;
+    if (cleanPath.startsWith('images/')) {
+        cleanPath = cleanPath.slice('images/'.length);
+    }
+    const encodedSegments = cleanPath.split('/').map(encodeURIComponent).join('/');
+    return `${GROUNDWATER_PHOTO_BASE_URL}/${encodedSegments}`;
 }
 
 interface GroundwaterFeatureImageProps {

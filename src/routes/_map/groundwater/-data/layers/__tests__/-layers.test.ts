@@ -77,6 +77,14 @@ describe('groundwater layer configuration', () => {
             expect(waterLevels?.matchingField).toBe('locationid');
             const readingDateField = waterLevels?.displayFields?.find(f => f.field === 'readingdate');
             expect(readingDateField?.transform).toBe(formatDate);
+
+            const linkFields = sublayer?.linkFields;
+            expect(linkFields).toBeDefined();
+            expect(linkFields?.linkgeophysicallog).toBeDefined();
+            expect(linkFields?.linklithologiclog).toBeDefined();
+            expect(linkFields?.linkdevelopmentlog).toBeDefined();
+            const geoRes = linkFields?.linkgeophysicallog?.transform?.('geophysical_logs/PW12-multi.pdf', {});
+            expect(geoRes?.[0]?.href).toContain('groundwater/logs/geophysical_logs/PW12-multi.pdf');
         });
     });
 
@@ -91,10 +99,16 @@ describe('groundwater layer configuration', () => {
             expect(sublayer?.name).toBe(`groundwater:${siteAreasLayerName}`);
         });
 
-        it('has popup fields and site notes configured', () => {
+        it('has popup fields, site notes, and link fields configured', () => {
             const sublayer = siteAreasLayer?.sublayers?.[0];
             expect(sublayer?.popupEnabled).toBe(true);
             expect(sublayer?.popupFields?.['Site Name']?.field).toBe('name');
+
+            const linkFields = sublayer?.linkFields;
+            expect(linkFields).toBeDefined();
+            expect(linkFields?.linkadditionalinfo).toBeDefined();
+            const addRes = linkFields?.linkadditionalinfo?.transform?.('geology.utah.gov/online/pi/pi-88.pdf', {});
+            expect(addRes?.[0]?.href).toBe('https://geology.utah.gov/online/pi/pi-88.pdf');
 
             const notes = sublayer?.relatedTables?.find(r => r.fieldLabel === 'Site Notes');
             expect(notes).toBeDefined();

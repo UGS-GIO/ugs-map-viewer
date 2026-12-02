@@ -1,4 +1,9 @@
-import { GROUNDWATER_POSTGREST_URL, GROUNDWATER_WORKSPACE, PROD_GEOSERVER_URL } from "@/lib/constants";
+import {
+    GROUNDWATER_LOGS_BASE_URL,
+    GROUNDWATER_POSTGREST_URL,
+    GROUNDWATER_WORKSPACE,
+    PROD_GEOSERVER_URL,
+} from "@/lib/constants";
 import { LayerProps, WMSLayerProps } from "@/lib/types/mapping-types";
 
 // ============================================================================
@@ -61,6 +66,35 @@ export const monitoringLocationsWMSConfig: WMSLayerProps = {
                 'Geophysical Log': { field: 'linkgeophysicallog', type: 'string' },
                 'Lithologic Log': { field: 'linklithologiclog', type: 'string' },
                 'Development Log': { field: 'linkdevelopmentlog', type: 'string' },
+            },
+            linkFields: {
+                linkgeophysicallog: {
+                    transform: (value: string) => {
+                        const clean = value.startsWith('/') ? value.slice(1) : value;
+                        const href = clean.startsWith('http://') || clean.startsWith('https://')
+                            ? clean
+                            : `${GROUNDWATER_LOGS_BASE_URL}/${clean.split('/').map(encodeURIComponent).join('/')}`;
+                        return [{ label: 'Geophysical Log', href }];
+                    },
+                },
+                linklithologiclog: {
+                    transform: (value: string) => {
+                        const clean = value.startsWith('/') ? value.slice(1) : value;
+                        const href = clean.startsWith('http://') || clean.startsWith('https://')
+                            ? clean
+                            : `${GROUNDWATER_LOGS_BASE_URL}/${clean.split('/').map(encodeURIComponent).join('/')}`;
+                        return [{ label: 'Lithologic Log', href }];
+                    },
+                },
+                linkdevelopmentlog: {
+                    transform: (value: string) => {
+                        const clean = value.startsWith('/') ? value.slice(1) : value;
+                        const href = clean.startsWith('http://') || clean.startsWith('https://')
+                            ? clean
+                            : `${GROUNDWATER_LOGS_BASE_URL}/${clean.split('/').map(encodeURIComponent).join('/')}`;
+                        return [{ label: 'Development Log', href }];
+                    },
+                },
             },
             relatedTables: [
                 {
@@ -144,6 +178,16 @@ export const siteAreasWMSConfig: WMSLayerProps = {
                 'Point of Diversion (POD)': { field: 'pod', type: 'string' },
                 'Notes': { field: 'notes', type: 'string' },
                 'Additional Information': { field: 'linkadditionalinfo', type: 'string' },
+            },
+            linkFields: {
+                linkadditionalinfo: {
+                    transform: (value: string) => {
+                        const href = value.startsWith('http://') || value.startsWith('https://')
+                            ? value
+                            : `https://${value.startsWith('/') ? value.slice(1) : value}`;
+                        return [{ label: 'Additional Information', href }];
+                    },
+                },
             },
             relatedTables: [
                 {
