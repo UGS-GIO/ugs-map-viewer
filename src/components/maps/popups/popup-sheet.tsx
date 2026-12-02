@@ -30,6 +30,8 @@ interface PopupSheetProps {
     headerExtras?: React.ReactNode;
     /** Optional render-prop for content shown under each layer's heading inside the feature list */
     layerHeaderExtras?: (layer: LayerContentProps) => React.ReactNode;
+    /** Optional render-prop for content shown at the top of each feature card, above the zoom button */
+    featureTopExtras?: (feature: ExtendedFeature, layer: LayerContentProps) => React.ReactNode;
     /** Optional render-prop for content shown inside each feature card */
     featureExtras?: (feature: ExtendedFeature, layer: LayerContentProps) => React.ReactNode;
     /** Called (and awaited) right before zooming to a feature — collapses this sheet first. */
@@ -59,6 +61,7 @@ const PopupSheet = forwardRef<PopupSheetRef, PopupSheetProps>(({
     clickPoint,
     headerExtras,
     layerHeaderExtras,
+    featureTopExtras,
     featureExtras,
     onBeforeZoom,
 }, ref) => {
@@ -208,6 +211,7 @@ const PopupSheet = forwardRef<PopupSheetRef, PopupSheetProps>(({
                                 activeFeatures={activeFeatures}
                                 clickPoint={clickPoint}
                                 layerHeaderExtras={layerHeaderExtras}
+                                featureTopExtras={featureTopExtras}
                                 featureExtras={featureExtras}
                                 onBeforeZoom={onBeforeZoom}
                             />

@@ -47,6 +47,8 @@ interface PopupContentWithPaginationProps {
     clickPoint?: { lng: number; lat: number } | null
     /** Optional render-prop for content shown under each layer's heading */
     layerHeaderExtras?: (layer: LayerContentProps) => React.ReactNode
+    /** Optional render-prop for content shown at the top of each feature card, above the zoom button */
+    featureTopExtras?: (feature: ExtendedFeature, layer: LayerContentProps) => React.ReactNode
     /** Optional render-prop for content shown inside each feature card */
     featureExtras?: (feature: ExtendedFeature, layer: LayerContentProps) => React.ReactNode
     /** Called (and awaited) right before zooming to a feature/pixel — collapses whatever's covering the map. */
@@ -60,6 +62,7 @@ const FeatureCard = memo(({
     handleZoomToFeature,
     bulkRelatedData,
     relatedLoading,
+    featureTopExtras,
     featureExtras,
     active,
     onSelect,
@@ -70,6 +73,7 @@ const FeatureCard = memo(({
     handleZoomToFeature: (feature: ExtendedFeature, sourceCRS: string, maxZoomLevel?: number) => void,
     bulkRelatedData?: RelatedDataMap[],
     relatedLoading?: boolean,
+    featureTopExtras?: (feature: ExtendedFeature, layer: LayerContentProps) => React.ReactNode,
     featureExtras?: (feature: ExtendedFeature, layer: LayerContentProps) => React.ReactNode,
     active: boolean,
     onSelect: (feature: HighlightFeature) => void,
@@ -115,6 +119,7 @@ const FeatureCard = memo(({
                     style={{ backgroundColor: active ? HIGHLIGHT_COLOR : HOVER_HIGHLIGHT_COLOR }}
                 />
             )}
+            {featureTopExtras?.(feature, layer)}
             <PopupButtons
                 feature={feature}
                 sourceCRS={layer.sourceCRS}
@@ -144,6 +149,7 @@ const PaginatedFeatureList = memo(({
     handleZoomToFeature,
     bulkRelatedData,
     relatedLoading,
+    featureTopExtras,
     featureExtras,
     activeFeatures,
     onSelect,
@@ -153,6 +159,7 @@ const PaginatedFeatureList = memo(({
     handleZoomToFeature: (feature: ExtendedFeature, sourceCRS: string, maxZoomLevel?: number) => void,
     bulkRelatedData?: RelatedDataMap[],
     relatedLoading?: boolean,
+    featureTopExtras?: (feature: ExtendedFeature, layer: LayerContentProps) => React.ReactNode,
     featureExtras?: (feature: ExtendedFeature, layer: LayerContentProps) => React.ReactNode,
     activeFeatures?: HighlightFeature[],
     onSelect: (feature: HighlightFeature) => void,
@@ -184,6 +191,7 @@ const PaginatedFeatureList = memo(({
                     handleZoomToFeature={handleZoomToFeature}
                     bulkRelatedData={bulkRelatedData}
                     relatedLoading={relatedLoading}
+                    featureTopExtras={featureTopExtras}
                     featureExtras={featureExtras}
                     // Geometry identity: ids repeat across layers and default to 0
                     active={!!feature.geometry && !!activeFeatures?.some((a) => a.geometry === feature.geometry)}
@@ -224,7 +232,7 @@ const RasterOnlyCard = memo(({
 });
 RasterOnlyCard.displayName = 'RasterOnlyCard';
 
-const PopupContentWithPaginationInner = ({ layerContent, onHighlightChange, activeFeatures, clickPoint, layerHeaderExtras, featureExtras, onBeforeZoom }: PopupContentWithPaginationProps) => {
+const PopupContentWithPaginationInner = ({ layerContent, onHighlightChange, activeFeatures, clickPoint, layerHeaderExtras, featureTopExtras, featureExtras, onBeforeZoom }: PopupContentWithPaginationProps) => {
     const { zoomTo: zoomToFeatureRaw } = useZoomToFeature({ onHighlightChange })
 
     // Awaits onBeforeZoom (drawer collapse) before fitBounds runs.
@@ -431,6 +439,7 @@ const PopupContentWithPaginationInner = ({ layerContent, onHighlightChange, acti
                                             handleZoomToFeature={handleZoomToFeature}
                                             bulkRelatedData={relatedDataByLayer.get(layer)}
                                             relatedLoading={layer.relatedTables?.length ? relatedLoading : false}
+                                            featureTopExtras={featureTopExtras}
                                             featureExtras={featureExtras}
                                             activeFeatures={activeFeatures}
                                             onSelect={handleSelect}
@@ -452,6 +461,7 @@ const PopupContentWithPaginationInner = ({ layerContent, onHighlightChange, acti
                                 handleZoomToFeature={handleZoomToFeature}
                                 bulkRelatedData={relatedDataByLayer.get(selectedLayer)}
                                 relatedLoading={selectedLayer.relatedTables?.length ? relatedLoading : false}
+                                featureTopExtras={featureTopExtras}
                                 featureExtras={featureExtras}
                                 activeFeatures={activeFeatures}
                                 onSelect={handleSelect}
