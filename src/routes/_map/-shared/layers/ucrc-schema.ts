@@ -18,7 +18,7 @@ export const ucrcFilterSchema: FilterSchema = {
         { kind: 'containsAny', field: 'box_type_codes', label: 'Sample Type', placeholder: 'Select sample types...' },
         { kind: 'multiSelect', field: 'county', label: 'County', placeholder: 'Select counties...' },
         { kind: 'multiSelect', field: 'current_operator', label: 'Operator', placeholder: 'Select operators...' },
-        { kind: 'multiSelect', field: 'field_name', label: 'Oil/Gas Field', placeholder: 'Select oil/gas fields...' },
+        { kind: 'multiSelect', field: 'field_name', label: 'Oil/Gas Field', placeholder: 'Select oil/gas fields...', optionSort: 'alphabetical' },
         { kind: 'multiSelect', field: 'cored_formations', label: 'Cored Formation', placeholder: 'Select formations...' },
         { kind: 'range', field: 'td_ft', label: 'Total Depth', units: 'ft', step: 100, snapStep: 100, nullExcludedNote: 'Wells with no recorded total depth are not shown while this filter is active.' },
         {

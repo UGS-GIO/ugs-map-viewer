@@ -41,6 +41,9 @@ function MultiSelectGrid({ schema, state, field, onChange }: FieldProps<Extract<
     const v = state[field.field];
     const selected = v && (v.kind === 'multiSelect' || v.kind === 'containsAny') ? v.values : [];
     const filtered = field.optionLabelFilter ? options.filter(field.optionLabelFilter) : options;
+    const displayOptions = field.optionSort === 'alphabetical'
+        ? [...filtered].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }))
+        : filtered;
 
     const optionIdPrefix = useId();
 
@@ -56,7 +59,7 @@ function MultiSelectGrid({ schema, state, field, onChange }: FieldProps<Extract<
         <div>
             <Label className="text-sm font-medium text-muted-foreground mb-2 block">{field.label}</Label>
             <div className="grid grid-cols-2 gap-2">
-                {filtered.map(label => (
+                {displayOptions.map(label => (
                     <div key={label} className={LEGEND_ROW_CLASS}>
                         <Checkbox
                             id={`${optionIdPrefix}-${optionId(label)}`}
@@ -87,7 +90,10 @@ function MultiSelectComboboxField({ schema, state, field, onChange }: FieldProps
         splitCommaDelimited: field.kind === 'containsAny',
     });
     const rawOptions = data?.options ?? [];
-    const options = field.optionLabelFilter ? rawOptions.filter(field.optionLabelFilter) : rawOptions;
+    const filtered = field.optionLabelFilter ? rawOptions.filter(field.optionLabelFilter) : rawOptions;
+    const options = field.optionSort === 'alphabetical'
+        ? [...filtered].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }))
+        : filtered;
     const counts = data?.counts ?? {};
     const value = state[field.field];
     const selected = value && (value.kind === 'multiSelect' || value.kind === 'containsAny') ? value.values : [];
