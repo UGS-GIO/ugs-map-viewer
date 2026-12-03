@@ -210,6 +210,10 @@ function ReplyBox({ onReply }: { onReply: (body: string) => Promise<unknown> }) 
         <Button size="sm" disabled={!text.trim() || pending} className="self-end" onClick={send}>
           {pending ? '…' : 'Reply'}
         </Button>
+        <Button size="sm" variant="ghost" disabled={pending} className="self-end"
+          onClick={() => { setText(''); setFailed(false); setOpen(false); }}>
+          Cancel
+        </Button>
       </div>
       {failed && <p className="mt-1 text-destructive">Reply failed. Try again.</p>}
     </div>
