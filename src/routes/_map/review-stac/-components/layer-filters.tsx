@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 import type { FilterSpecification } from 'maplibre-gl';
 import type { PMTilesLayerProps, LayerProps } from '@/lib/types/mapping-types';
-import { buildFilterExpression, resolveLayerSymbology, activeEnumValue } from '@/lib/map/layer-filters';
+import { buildFilterExpression, resolveLayerSymbology, activeEnumValue, enumSelection, isRangeValue } from '@/lib/map/layer-filters';
 import type { FilterFieldSpec } from '@/lib/types/mapping-types';
 import { isGroupLayer, isPMTilesLayer } from '@/lib/map/layer-utils';
 import { useGetLayerConfigsData } from '@/hooks/use-get-layer-configs';
@@ -76,9 +76,9 @@ function SingleEnumControl({ title, spec }: { title: string; spec: Extract<Filte
 
 function EnumControl({ title, field, options }: { title: string; field: string; options: string[] }) {
   const { values, setFieldValue } = useReviewFilters();
-  const selected = (values[title]?.[field] as string[] | undefined) ?? options; // default: all on
+  const selected = enumSelection(values[title]?.[field]) ?? options; // default: all on
   const toggle = (v: string) => {
-    const cur = (values[title]?.[field] as string[] | undefined) ?? options;
+    const cur = enumSelection(values[title]?.[field]) ?? options;
     const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v];
     setFieldValue(title, field, next.length === options.length ? undefined : next);
   };
@@ -103,7 +103,8 @@ function EnumControl({ title, field, options }: { title: string; field: string; 
 
 function RangeControl({ title, field, min, max, step }: { title: string; field: string; min: number; max: number; step?: number }) {
   const { values, setFieldValue } = useReviewFilters();
-  const [lo, hi] = (values[title]?.[field] as [number, number] | undefined) ?? [min, max];
+  const current = values[title]?.[field];
+  const [lo, hi] = isRangeValue(current) ? current : [min, max];
   const update = (nlo: number, nhi: number) => {
     const clamped: [number, number] = [Math.max(min, Math.min(nlo, nhi)), Math.min(max, Math.max(nhi, nlo))];
     setFieldValue(title, field, clamped[0] === min && clamped[1] === max ? undefined : clamped);

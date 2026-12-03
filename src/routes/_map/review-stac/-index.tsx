@@ -21,7 +21,7 @@ import { ReviewFilterProvider } from './-components/review-filter-context';
 import { useReviewVectorFilters, useReviewVectorSymbology } from './-components/layer-filters';
 import { useDisplacementFilterOverride, FeatureCommentsForPopup } from './-components/layer-panels';
 import { useReviewDisplacementParquetUrl, useReviewDisplacementGlStyleUrls } from './-components/use-review-displacement';
-import { DisplacementSourceProvider } from '@/routes/_map/hazards-review/-components/popups/displacement-data-source';
+import { DisplacementSourceProvider, type DisplacementDataSource } from '@/routes/_map/hazards-review/-components/popups/displacement-data-source';
 import { DisplacementFilterProvider } from '@/routes/_map/hazards-review/-components/popups/displacement-filter-context';
 import { DisplacementAnalysisProvider } from '@/routes/_map/hazards-review/-components/popups/displacement-analysis-context';
 import { DisplacementAnalysisHost } from '@/routes/_map/hazards-review/-components/popups/displacement-analysis-host';
@@ -32,7 +32,7 @@ export default function ReviewStacMap() {
   const parquetUrl = useReviewDisplacementParquetUrl();
   const glStyleUrlByStyle = useReviewDisplacementGlStyleUrls();
   const source = useMemo(
-    () => ({ kind: 'parquet' as const, parquetUrl: parquetUrl ?? '', glStyleUrlByStyle }),
+    (): DisplacementDataSource => ({ kind: 'parquet', parquetUrl: parquetUrl ?? '', glStyleUrlByStyle }),
     [parquetUrl, glStyleUrlByStyle],
   );
   return (

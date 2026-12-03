@@ -5,12 +5,11 @@
  * layer title. Fed into GenericMapContainer's vectorLayerFilters. No GeoServer/CQL involved.
  */
 import { useMemo } from 'react'
-import type { FilterSpecification } from 'maplibre-gl'
+import type { ExpressionSpecification, FilterSpecification } from 'maplibre-gl'
 import {
     DISPLACEMENT_LAYER_TYPES,
     isChartedType,
-    type DisplacementLayerTitle,
-    type DisplacementType,
+    isDisplacementLayerTitle,
 } from './displacement-layers'
 import { useDisplacementFilters, useEffectiveThresholdsIn } from './displacement-filter-context'
 import { useDisplacementLatestYearByType } from './use-displacement-queries'
@@ -21,9 +20,11 @@ export function useDisplacementVectorFilters(): Record<string, FilterSpecificati
     const { byType: latestByType } = useDisplacementLatestYearByType()
     return useMemo(() => {
         const out: Record<string, FilterSpecification> = {}
-        for (const [title, typeValue] of Object.entries(DISPLACEMENT_LAYER_TYPES) as [DisplacementLayerTitle, DisplacementType][]) {
+        for (const title of Object.keys(DISPLACEMENT_LAYER_TYPES)) {
+            if (!isDisplacementLayerTitle(title)) continue
+            const typeValue = DISPLACEMENT_LAYER_TYPES[title]
             // Base: this layer shows only its displacement type (3 per-type layers off one pmtiles).
-            const clauses: unknown[] = [['==', ['get', 'type'], typeValue]]
+            const clauses: ExpressionSpecification[] = [['==', ['get', 'type'], typeValue]]
 
             const effectiveYear = yearOverridesByType[typeValue] ?? latestByType[typeValue] ?? null
             if (effectiveYear) {
@@ -33,7 +34,7 @@ export function useDisplacementVectorFilters(): Record<string, FilterSpecificati
             if (isChartedType(typeValue)) {
                 const t = effective[typeValue]
                 if (t > 0) {
-                    const v = ['to-number', ['get', 'value_inches']]
+                    const v: ExpressionSpecification = ['to-number', ['get', 'value_inches']]
                     clauses.push(['any', ['>=', v, t], ['<=', v, -t]])
                 }
             }
@@ -46,7 +47,7 @@ export function useDisplacementVectorFilters(): Record<string, FilterSpecificati
                 // data_qual NOT IN (excluded) — keep unknown/future categories visible.
                 clauses.push(['!', ['match', ['coalesce', ['get', 'data_qual'], ''], Array.from(excluded), true, false]])
             }
-            out[title] = ['all', ...clauses] as unknown as FilterSpecification
+            out[title] = ['all', ...clauses]
         }
         return out
     }, [yearOverridesByType, latestByType, effective, basinsByType, excludedDataQualsByType])

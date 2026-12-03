@@ -16,6 +16,7 @@ import { queryOptions, useQueries } from '@tanstack/react-query'
 import { Source, Layer, useMap, type LayerProps } from 'react-map-gl/maplibre'
 import type * as maplibregl from 'maplibre-gl'
 import type { PMTilesLayerProps, PMTilesRender } from '@/lib/types/mapping-types'
+import { convertFilter } from '@maplibre/maplibre-gl-style-spec'
 import { buildFragmentLayerSpec } from '@/lib/map/layer-utils'
 import type { WfsLayerFeature } from '@/hooks/use-wfs-layer-data'
 import { labelDiff, toFeatureCollection, viewportLabelPoints, type LabelPoints } from '@/lib/map/viewport-labels'
@@ -305,11 +306,10 @@ export function buildPmtilesLayerSpecs({
     })
 }
 
-const FALLBACKS: Array<{ suffix: string; type: 'fill' | 'line' | 'circle'; paint: Record<string, unknown> }> = [
-    { suffix: 'fill', type: 'fill', paint: { 'fill-color': '#9ca3af', 'fill-opacity': 0.25 } },
-    { suffix: 'line', type: 'line', paint: { 'line-color': '#9ca3af', 'line-width': 1 } },
-    { suffix: 'circle', type: 'circle', paint: { 'circle-color': '#9ca3af', 'circle-radius': 3, 'circle-opacity': 0.6 } },
-]
+const FALLBACK_COLOR = '#9ca3af'
+
+const isFilterSpecification = (v: unknown): v is maplibregl.FilterSpecification =>
+    typeof v === 'boolean' || (Array.isArray(v) && typeof v[0] === 'string')
 
 /**
  * Features matching NO style rule draw nothing (the styles are per-rule, no catch-all). Render a
@@ -330,22 +330,23 @@ export function buildPmtilesUnclassifiedSpecs({
     const styleLayers = (fragment.layers ?? []).filter(
         l => l['source-layer'] == null || l['source-layer'] === layer.sourceLayer,
     )
-    const ruleFilters = styleLayers.map(l => l.filter).filter(Boolean) as maplibregl.FilterSpecification[]
     const hasCatchAll = styleLayers.some(l => !l.filter)
+    const ruleFilters = styleLayers.map(l => l.filter).filter(isFilterSpecification).map(f => convertFilter(f))
     if (hasCatchAll || ruleFilters.length === 0) return []
-    const unclassified = ['!', ['any', ...ruleFilters]] as unknown as maplibregl.FilterSpecification
-    const extra = [layer.featureFilter, layerFilter].filter(Boolean) as maplibregl.FilterSpecification[]
-    const filter = extra.length ? (['all', unclassified, ...extra] as unknown as maplibregl.FilterSpecification) : unclassified
-    return FALLBACKS.map(fb => ({
-        id: `${primaryId}-unclassified-${fb.suffix}`,
-        type: fb.type,
+    const extra = [layer.featureFilter, layerFilter].filter(isFilterSpecification).map(f => convertFilter(f))
+    const filter: maplibregl.ExpressionSpecification = ['all', ['!', ['any', ...ruleFilters]], ...extra]
+    const base = {
         source: sourceId,
         'source-layer': layer.sourceLayer,
         layout: { visibility: hidden ? 'none' : 'visible' },
-        paint: fb.paint,
         filter,
         metadata: { title: layer.title, pmtilesLayer: true, pmtilesSourceId: sourceId, unclassified: true },
-    }) as LayerProps)
+    } satisfies Partial<LayerProps>
+    return [
+        { ...base, id: `${primaryId}-unclassified-fill`, type: 'fill', paint: { 'fill-color': FALLBACK_COLOR, 'fill-opacity': 0.25 } },
+        { ...base, id: `${primaryId}-unclassified-line`, type: 'line', paint: { 'line-color': FALLBACK_COLOR, 'line-width': 1 } },
+        { ...base, id: `${primaryId}-unclassified-circle`, type: 'circle', paint: { 'circle-color': FALLBACK_COLOR, 'circle-radius': 3, 'circle-opacity': 0.6 } },
+    ]
 }
 
 export function PMTilesLayerSource({

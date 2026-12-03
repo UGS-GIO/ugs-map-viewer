@@ -26,8 +26,9 @@ export function legendItemsFromStyle(layers: StyleLayerLike[]): Array<{ key: str
         const color = paint['fill-color'] ?? paint['line-color'] ?? paint['circle-color'];
         if (typeof color !== 'string') continue;
         const meta = l.metadata ?? {};
-        const title = typeof meta['ugs:title'] === 'string' ? (meta['ugs:title'] as string) : '';
-        const rule = typeof meta['ugs:rule'] === 'string' ? (meta['ugs:rule'] as string) : '';
+        const rawTitle = meta['ugs:title'], rawRule = meta['ugs:rule'];
+        const title = typeof rawTitle === 'string' ? rawTitle : '';
+        const rule = typeof rawRule === 'string' ? rawRule : '';
         // Without a rule title there's nothing meaningful to label a swatch with — skip rather than
         // invent one (a legend of unlabeled colors is worse than none).
         if (!title) continue;

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchReviewCatalog } from '@/lib/map/stac/review-catalog-group';
+import { fetchReviewCatalog, itemTitle } from '@/lib/map/stac/review-catalog-group';
 
 export interface LayerOption {
   value: string; // STAC item id — also the comment thread key (see layerToItemId)
@@ -17,7 +17,7 @@ export const useFetchReviewableLayers = (): { data: LayerOption[] } => {
     queryFn: async (): Promise<LayerOption[]> => {
       const items = await fetchReviewCatalog();
       return items
-        .map((i) => ({ value: i.id, label: (i.properties?.title as string | undefined) ?? i.id }))
+        .map((i) => ({ value: i.id, label: itemTitle(i) }))
         .sort((a, b) => a.label.localeCompare(b.label));
     },
     retry: false,

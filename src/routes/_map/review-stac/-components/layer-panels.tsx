@@ -26,7 +26,7 @@ import { useReviewFilters } from './review-filter-context';
 import { renderDisplacementLayerPanel } from '@/routes/_map/hazards-review/-components/popups/displacement-layer-panel';
 import { renderDisplacementLegendForTitle } from '@/routes/_map/hazards-review/-components/popups/displacement-legend';
 import { useDisplacementVectorFilters } from '@/routes/_map/hazards-review/-components/popups/displacement-vector-filters';
-import type { DisplacementType } from '@/routes/_map/hazards-review/-components/popups/displacement-layers';
+import { isDisplacementType, type DisplacementType } from '@/routes/_map/hazards-review/-components/popups/displacement-layers';
 
 export interface LayerPanelPlugin {
   /** Bespoke analytics, rendered under the layer's generic filter controls. */
@@ -65,7 +65,8 @@ function useActiveType(layer?: PMTilesLayerProps): DisplacementType {
   const { values } = useReviewFilters();
   const spec = symbologyField(layer);
   if (!spec) return 'Cumulative';
-  return activeEnumValue(spec, values[layer?.title ?? ''] ?? {}) as DisplacementType;
+  const active = activeEnumValue(spec, values[layer?.title ?? ''] ?? {});
+  return isDisplacementType(active) ? active : 'Cumulative';
 }
 
 function DisplacementStats({ layer }: { layer: PMTilesLayerProps }) {

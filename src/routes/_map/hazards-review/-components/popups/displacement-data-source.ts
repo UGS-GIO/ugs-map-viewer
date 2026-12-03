@@ -8,6 +8,7 @@ import type { Polygon } from 'geojson';
 import { withConnection, escapeSql, normalizeRow } from '@/lib/duckdb/client';
 import type { DisplacementFeature, DisplacementProps } from './use-displacement-queries';
 import type { SldBin, SldComparison } from './displacement-sld-legend';
+import { isDisplacementType } from './displacement-layers';
 
 // parquet source also carries the per-GeoServer-style-name GL style URL, so displacement bins (chart
 // breaks + colors) come from the review GL style — never GeoServer SLD.
@@ -65,10 +66,10 @@ export function parseGlStyleBins(style: {
         // ([-0.075, 0.075]) also spans zero but is real data. Fall back to the span-zero guess only for
         // styles published before that metadata existed.
         const meta = l.metadata ?? {};
-        const ruleName = typeof meta['ugs:rule'] === 'string' ? (meta['ugs:rule'] as string) : undefined;
-        const ruleTitle = typeof meta['ugs:title'] === 'string' ? (meta['ugs:title'] as string) : undefined;
-        const isZero =
-            typeof meta['ugs:zero'] === 'boolean' ? (meta['ugs:zero'] as boolean) : b.min < 0 && b.max > 0;
+        const rawRule = meta['ugs:rule'], rawTitle = meta['ugs:title'], rawZero = meta['ugs:zero'];
+        const ruleName = typeof rawRule === 'string' ? rawRule : undefined;
+        const ruleTitle = typeof rawTitle === 'string' ? rawTitle : undefined;
+        const isZero = typeof rawZero === 'boolean' ? rawZero : b.min < 0 && b.max > 0;
         bins.push({
             name: ruleName ?? `gl_${b.min}_${b.max}`,
             title: ruleTitle || binTitle(b.min, b.max, isZero),
@@ -128,9 +129,11 @@ export async function fetchDisplacementFromParquet(parquetUrl: string): Promise<
               bbox_xmin, bbox_ymin, bbox_xmax, bbox_ymax
        FROM read_parquet('${escapeSql(parquetUrl)}')`,
     );
-    return res.toArray().map((r) => normalizeRow(r.toJSON() as Record<string, unknown>));
+    return res.toArray().map((r) => normalizeRow(r.toJSON()));
   });
-  return rows.map((r): DisplacementFeature => {
+  return rows.flatMap((r): DisplacementFeature[] => {
+    const type = r.type;
+    if (!isDisplacementType(type)) return [];
     const minx = Number(r.bbox_xmin), miny = Number(r.bbox_ymin), maxx = Number(r.bbox_xmax), maxy = Number(r.bbox_ymax);
     const geometry: Polygon = {
       type: 'Polygon',
@@ -138,7 +141,7 @@ export async function fetchDisplacementFromParquet(parquetUrl: string): Promise<
     };
     const properties: DisplacementProps = {
       location: r.location != null ? String(r.location) : '',
-      type: r.type as DisplacementProps['type'],
+      type,
       year: r.year != null ? Number(r.year) : null,
       start_date: r.start_date != null ? String(r.start_date) : null,
       end_date: r.end_date != null ? String(r.end_date) : null,
@@ -147,6 +150,6 @@ export async function fetchDisplacementFromParquet(parquetUrl: string): Promise<
       value_inches_max: r.value_inches != null ? Number(r.value_inches) : 0,
       data_qual: r.data_qual != null ? String(r.data_qual) : null,
     };
-    return { type: 'Feature', geometry, properties };
+    return [{ type: 'Feature', geometry, properties }];
   });
 }

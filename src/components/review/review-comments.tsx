@@ -36,7 +36,7 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
   const qc = useQueryClient();
   const { email } = useWhoami();
   const myEmail = email ?? undefined;
-  const key = ['review-comments', itemId, target?.rowKey ?? null, target?.rowVal ?? null] as const;
+  const key = ['review-comments', itemId, target?.rowKey ?? null, target?.rowVal ?? null];
   // IAP identity present (behind IAP `/whoami` returns the reviewer email) → load. Outside IAP the
   // email is null → panel hidden; a missing backend also errors the fetch and the panel hides.
   const enabled = !!email;

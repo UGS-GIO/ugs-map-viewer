@@ -35,12 +35,15 @@ export const sidelinks: SideLink[] = [
     icon: <LayersIcon className='stroke-foreground' />,
     component: HazardsReviewLayers, // Direct component reference
   },
-  {
-    title: 'Review Comments',
-    label: '',
-    icon: <MessageSquare className='stroke-foreground' />,
-    component: ReviewPanel, // Direct component reference
-  },
+  // Comments need the IAP-backed review API, so only the review build gets the tab.
+  ...(import.meta.env.MODE === 'review'
+    ? [{
+      title: 'Review Comments',
+      label: '',
+      icon: <MessageSquare className='stroke-foreground' />,
+      component: ReviewPanel,
+    }]
+    : []),
   {
     title: 'Map Configurations',
     label: '',

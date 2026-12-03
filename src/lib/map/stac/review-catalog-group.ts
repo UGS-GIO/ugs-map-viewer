@@ -22,6 +22,13 @@ const TTL_SAFETY_FACTOR = 0.8;
 /** Used when the server omits `ttl_seconds`. */
 const FALLBACK_LIFETIME_MS = 5 * 60_000;
 
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+// Shape check only: the resolver tolerates missing optional fields, but needs id/properties/assets.
+function isStacItem(v: unknown): v is StacItem {
+  return isRecord(v) && typeof v.id === 'string' && isRecord(v.properties) && isRecord(v.assets);
+}
+
 type CachedCatalog = { items: StacItem[]; expiresAt: number };
 
 let inFlight: Promise<CachedCatalog> | null = null;
@@ -30,7 +37,7 @@ async function loadCatalog(): Promise<CachedCatalog> {
   const res = await fetch(REVIEW_CATALOG_URL);
   if (!res.ok) throw new Error(`review-catalog ${res.status}`);
   const data = await res.json();
-  const items = Array.isArray(data?.items) ? (data.items as StacItem[]) : [];
+  const items: StacItem[] = Array.isArray(data?.items) ? data.items.filter(isStacItem) : [];
   const ttlSeconds = Number(data?.ttl_seconds);
   const lifetime =
     Number.isFinite(ttlSeconds) && ttlSeconds > 0
@@ -66,8 +73,9 @@ export async function fetchReviewCatalog(): Promise<StacItem[]> {
   }
 }
 
-function itemTitle(item: StacItem): string {
-  return (item.properties?.title as string | undefined) ?? item.id;
+export function itemTitle(item: StacItem): string {
+  const title = item.properties?.title;
+  return typeof title === 'string' ? title : item.id;
 }
 
 export const DISPLACEMENT_ITEM_ID = 'hazards_displacement_contours';

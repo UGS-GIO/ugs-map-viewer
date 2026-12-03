@@ -7,7 +7,7 @@
  * is /review-stac-specific: a config-based layer just puts `filterFields` on its own config instead of
  * getting them from the registry below.
  */
-import type { FilterSpecification } from 'maplibre-gl';
+import type { ExpressionSpecification, FilterSpecification } from 'maplibre-gl';
 import type { FilterFieldSpec } from '@/lib/types/mapping-types';
 
 // Auto-discovery registry: filter declarations by STAC item id. This is the config surface for the STAC
@@ -39,7 +39,7 @@ type EnumSpec = Extract<FilterFieldSpec, { kind: 'enum' }>;
 
 /** Active value of a single-select enum field: explicit selection, else its default, else values[0]. */
 export function activeEnumValue(spec: EnumSpec, values: FilterValues): string {
-  const sel = values[spec.field] as string[] | undefined;
+  const sel = enumSelection(values[spec.field]);
   return sel?.[0] ?? spec.defaultValue ?? spec.values[0];
 }
 
@@ -59,12 +59,18 @@ export function resolveLayerSymbology(specs: FilterFieldSpec[], values: FilterVa
 export type FieldValue = string[] | [number, number];
 export type FilterValues = Record<string, FieldValue>;
 
+export const isRangeValue = (v: FieldValue | undefined): v is [number, number] =>
+  v !== undefined && v.length === 2 && typeof v[0] === 'number' && typeof v[1] === 'number';
+
+export const enumSelection = (v: FieldValue | undefined): string[] | undefined =>
+  v === undefined || isRangeValue(v) ? undefined : v;
+
 /** Build a MapLibre filter from the specs + current values. undefined = no filter (show everything). */
 export function buildFilterExpression(
   specs: FilterFieldSpec[],
   values: FilterValues,
 ): FilterSpecification | undefined {
-  const clauses: unknown[] = [];
+  const clauses: ExpressionSpecification[] = [];
   for (const spec of specs) {
     if (spec.kind === 'enum' && spec.single) {
       // Single-select always constrains to exactly one value — the default applies even when untouched,
@@ -75,18 +81,20 @@ export function buildFilterExpression(
     const v = values[spec.field];
     if (v == null) continue;
     if (spec.kind === 'enum') {
-      const sel = v as string[];
+      const sel = enumSelection(v);
+      if (!sel) continue;
       // only constrain when a strict, non-empty subset is selected
       if (sel.length > 0 && sel.length < spec.values.length) {
         clauses.push(['match', ['coalesce', ['get', spec.field], ''], sel, true, false]);
       }
     } else {
-      const [lo, hi] = v as [number, number];
-      const num = ['to-number', ['get', spec.field]];
+      if (!isRangeValue(v)) continue;
+      const [lo, hi] = v;
+      const num: ExpressionSpecification = ['to-number', ['get', spec.field]];
       if (lo > spec.min) clauses.push(['>=', num, lo]);
       if (hi < spec.max) clauses.push(['<=', num, hi]);
     }
   }
   if (clauses.length === 0) return undefined;
-  return ['all', ...clauses] as unknown as FilterSpecification;
+  return ['all', ...clauses];
 }

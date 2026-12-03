@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchReviewDisplacementParquetUrl, fetchReviewDisplacementStyleUrls } from '@/lib/map/stac/review-catalog-group';
-import { getStyleNameForType, type DisplacementType } from '@/routes/_map/hazards-review/-components/popups/displacement-layers';
+import { DISPLACEMENT_TYPES, getStyleNameForType, type DisplacementType } from '@/routes/_map/hazards-review/-components/popups/displacement-layers';
 
 /** The review displacement geoparquet URL (for the displacement panel's duckdb-wasm stats/filters). */
 export function useReviewDisplacementParquetUrl(): string | undefined {
@@ -34,7 +34,8 @@ export function useReviewDisplacementGlStyleUrls(): Record<string, string> {
   return useMemo(() => {
     const byRenderId = data ?? {};
     const out: Record<string, string> = {};
-    for (const [type, renderId] of Object.entries(RENDER_ID_BY_TYPE) as [DisplacementType, string][]) {
+    for (const type of DISPLACEMENT_TYPES) {
+      const renderId = RENDER_ID_BY_TYPE[type];
       const styleName = getStyleNameForType(type);
       const url = byRenderId[renderId];
       if (styleName && url) out[styleName] = url;
