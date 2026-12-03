@@ -1,8 +1,7 @@
 /**
- * Review comments panel for the hazards-review app. Reads/writes the SAME warehouse review.* tables as
- * the internal review viewer (via the non-IAP review-api, Firebase-token auth), so threads sync across
- * both. `itemId` is the hazard layer id the comments hang off. Renders nothing until the API is
- * configured (VITE_REVIEW_API_URL) and the user is signed in.
+ * Review comments panel. Reads/writes the SAME warehouse review.* tables as the internal review viewer
+ * (same-origin review-api behind IAP), so threads sync across both. `itemId` is the layer the comments
+ * hang off. Renders nothing without an IAP identity (`/whoami`).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
@@ -37,8 +36,6 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
   const { email } = useWhoami();
   const myEmail = email ?? undefined;
   const key = ['review-comments', itemId, target?.rowKey ?? null, target?.rowVal ?? null];
-  // IAP identity present (behind IAP `/whoami` returns the reviewer email) → load. Outside IAP the
-  // email is null → panel hidden; a missing backend also errors the fetch and the panel hides.
   const enabled = !!email;
 
   const { data: comments = [], isLoading, error } = useQuery({
@@ -105,16 +102,14 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
     repliesByRoot.set(c.parent_id, list);
   }
 
-  // No backend reachable (public build without the rewrite → /api/* returns the SPA HTML → parse
-  // error; or 401/403/503) → render nothing.
-  const notConfigured = error && /\b(401|403|503)\b|Failed to fetch|Unexpected token|not valid JSON/i.test(String(error));
-  if (notConfigured) return null;
+  if (!enabled) return null;
 
   return (
     <div className="rounded-md border bg-card/50 p-2 text-xs">
       <div className="mb-1.5 font-medium">{label}{comments.length ? ` (${comments.length})` : ''}</div>
 
       {isLoading && <p className="text-muted-foreground">Loading…</p>}
+      {error && <p className="text-destructive">Couldn&apos;t load comments.</p>}
       {!isLoading && !error && roots.length === 0 && <p className="text-muted-foreground">No comments yet.</p>}
 
       <ul className="space-y-1.5">
