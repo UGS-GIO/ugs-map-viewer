@@ -1,24 +1,49 @@
 import { describe, it, expect, vi } from 'vitest'
 import { buildFilterExpression, filterFieldsForItem } from '../layer-filters'
 
-const item = (id: string, properties: Record<string, unknown> = {}) => ({ id, properties })
+const item = (id: string, columns: Array<{ name: string; type?: string; [key: string]: unknown }> = [], properties: Record<string, unknown> = {}) => ({
+    id,
+    properties,
+    assets: { geoparquet: { href: 'x.parquet', 'table:columns': columns } },
+})
 
 describe('filterFieldsForItem', () => {
-    it('prefers the item\'s own ugs:filters', () => {
-        const declared = [{ field: 'depth', label: 'Depth', kind: 'number-range', min: 0, max: 10 }]
-        expect(filterFieldsForItem(item('hazards_displacement_contours', { 'ugs:filters': declared }))).toEqual(declared)
+    it('derives enum and range controls from annotated table:columns', () => {
+        const fields = filterFieldsForItem(item('x', [
+            { name: 'id', type: 'string' },
+            { name: 'unit', type: 'string', title: 'Unit', 'ugs:filter': 'multi', 'ugs:values': ['a', 'b'] },
+            { name: 'depth', type: 'double', 'ugs:filter': 'multi', statistics: { minimum: 0, maximum: 10 } },
+        ]))
+        expect(fields).toEqual([
+            { field: 'unit', label: 'Unit', kind: 'enum', values: ['a', 'b'], single: false },
+            { field: 'depth', label: 'depth', kind: 'number-range', min: 0, max: 10 },
+        ])
     })
 
-    it('falls back to the registry when ugs:filters is invalid', () => {
+    it('makes a column symbology-driving when renders declare ugs:when on it', () => {
+        const fields = filterFieldsForItem(item(
+            'x',
+            [{ name: 'type', type: 'string', 'ugs:filter': 'single', 'ugs:values': ['Cumulative', 'Yearly'], 'ugs:default': 'Cumulative' }],
+            { 'ugs:renders': {
+                cumulative: { 'ugs:when': { field: 'type', value: 'Cumulative' } },
+                yearly: { 'ugs:when': { field: 'type', value: 'Yearly' } },
+            } },
+        ))
+        expect(fields?.[0]).toMatchObject({
+            single: true, drivesSymbology: true, defaultValue: 'Cumulative',
+            optionRenders: { Cumulative: 'cumulative', Yearly: 'yearly' },
+        })
+    })
+
+    it('falls back to the registry when no column opts in', () => {
+        expect(filterFieldsForItem(item('hazards_displacement_contours', [{ name: 'type', type: 'string' }]))?.[0]?.field).toBe('type')
+    })
+
+    it('skips an opted-in column with neither values nor statistics', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-        const fields = filterFieldsForItem(item('hazards_displacement_contours', { 'ugs:filters': [{ kind: 'bogus' }] }))
-        expect(fields?.[0]?.field).toBe('type')
+        expect(filterFieldsForItem(item('nothing_here', [{ name: 'x', 'ugs:filter': 'multi' }]))).toBeUndefined()
         expect(warn).toHaveBeenCalled()
         warn.mockRestore()
-    })
-
-    it('returns undefined for an unregistered item without ugs:filters', () => {
-        expect(filterFieldsForItem(item('nothing_here'))).toBeUndefined()
     })
 })
 

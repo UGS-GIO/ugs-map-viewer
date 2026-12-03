@@ -33,39 +33,68 @@ const FILTER_REGISTRY: Record<string, FilterFieldSpec[]> = {
   ],
 };
 
-// Contract for the warehouse: a STAC item may publish its own filter controls under `ugs:filters`,
-// in the FilterFieldSpec shape. Once items carry it, FILTER_REGISTRY entries can be deleted.
-const filterFieldSpecSchema = z.discriminatedUnion('kind', [
-  z.object({
-    field: z.string(),
-    label: z.string(),
-    kind: z.literal('enum'),
-    values: z.array(z.string()),
-    single: z.boolean().optional(),
-    drivesSymbology: z.boolean().optional(),
-    optionRenders: z.record(z.string(), z.string()).optional(),
-    defaultValue: z.string().optional(),
-  }),
-  z.object({
-    field: z.string(),
-    label: z.string(),
-    kind: z.literal('number-range'),
-    min: z.number(),
-    max: z.number(),
-    step: z.number().optional(),
-  }),
-]);
-const stacFiltersSchema = z.array(filterFieldSpecSchema).min(1);
+// Warehouse contract: filters come from the item's own `table:columns`. A column opts in with
+// `ugs:filter` ('multi' | 'single'); string columns list options in `ugs:values`, numeric columns give
+// bounds in STAC `statistics`. A render opts into type-switching with `ugs:when: { field, value }`.
+// The warehouse fills values/statistics from the data at ingest, so only the opt-in is hand-authored.
+const filterColumnSchema = z.object({
+  name: z.string(),
+  type: z.string().optional(),
+  title: z.string().optional(),
+  'ugs:filter': z.enum(['multi', 'single']),
+  'ugs:values': z.array(z.string()).optional(),
+  'ugs:default': z.string().optional(),
+  statistics: z.object({ minimum: z.number(), maximum: z.number() }).optional(),
+});
+const columnsSchema = z.array(z.unknown());
+const rendersSchema = z.record(z.string(), z.object({
+  'ugs:when': z.object({ field: z.string(), value: z.string() }).optional(),
+}));
 
-/** Filter controls for a STAC item: its own `ugs:filters` when valid, else the viewer registry. */
-export function filterFieldsForItem(item: Pick<StacItem, 'id' | 'properties'>): FilterFieldSpec[] | undefined {
-  const declared = item.properties['ugs:filters'];
-  if (declared !== undefined) {
-    const parsed = stacFiltersSchema.safeParse(declared);
-    if (parsed.success) return parsed.data;
-    console.warn(`[layer-filters] Ignoring invalid ugs:filters on ${item.id}:`, parsed.error.issues);
+type FilterColumn = z.infer<typeof filterColumnSchema>;
+
+function columnToSpec(col: FilterColumn, optionRenders: Record<string, string>): FilterFieldSpec | undefined {
+  const label = col.title ?? col.name;
+  if (col['ugs:values']?.length) {
+    const drives = Object.keys(optionRenders).length > 0;
+    return {
+      field: col.name, label, kind: 'enum', values: col['ugs:values'],
+      single: col['ugs:filter'] === 'single' || drives,
+      ...(drives ? { drivesSymbology: true, optionRenders } : {}),
+      ...(col['ugs:default'] ? { defaultValue: col['ugs:default'] } : {}),
+    };
   }
-  return FILTER_REGISTRY[item.id];
+  if (col.statistics) {
+    return { field: col.name, label, kind: 'number-range', min: col.statistics.minimum, max: col.statistics.maximum };
+  }
+  console.warn(`[layer-filters] Column ${col.name} has ugs:filter but no ugs:values or statistics`);
+  return undefined;
+}
+
+/** Filter controls for a STAC item, derived from its annotated `table:columns`; else the viewer registry. */
+export function filterFieldsForItem(item: Pick<StacItem, 'id' | 'properties' | 'assets'>): FilterFieldSpec[] | undefined {
+  const sources = [item.properties['table:columns'], ...Object.values(item.assets ?? {}).map((a) => a['table:columns'])];
+  const columns = sources.flatMap((src) => {
+    const list = columnsSchema.safeParse(src);
+    if (!list.success) return [];
+    return list.data.flatMap((c) => {
+      const parsed = filterColumnSchema.safeParse(c);
+      return parsed.success ? [parsed.data] : [];
+    });
+  });
+  if (columns.length === 0) return FILTER_REGISTRY[item.id];
+
+  const renders = rendersSchema.safeParse(item.properties['ugs:renders'] ?? item.properties.renders);
+  const whenEntries = renders.success ? Object.entries(renders.data) : [];
+  const specs = columns.flatMap((col) => {
+    const optionRenders: Record<string, string> = {};
+    for (const [renderId, r] of whenEntries) {
+      if (r['ugs:when']?.field === col.name) optionRenders[r['ugs:when'].value] = renderId;
+    }
+    const spec = columnToSpec(col, optionRenders);
+    return spec ? [spec] : [];
+  });
+  return specs.length > 0 ? specs : FILTER_REGISTRY[item.id];
 }
 
 type EnumSpec = Extract<FilterFieldSpec, { kind: 'enum' }>;
