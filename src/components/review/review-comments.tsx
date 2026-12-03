@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
   type Comment,
+  type RowTarget,
   createComment,
   deleteComment,
   listComments,
@@ -30,17 +31,16 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
   itemId: string;
   label?: string;
   /** Narrow the thread to one row (feature). Omit for a layer-level thread. */
-  target?: { rowKey: string; rowVal: string };
+  target?: RowTarget;
 }) {
   const qc = useQueryClient();
   const { email } = useWhoami();
-  const myEmail = email ?? undefined;
   const key = ['review-comments', itemId, target?.rowKey ?? null, target?.rowVal ?? null];
   const enabled = !!email;
 
   const { data: comments = [], isLoading, error } = useQuery({
     queryKey: key,
-    queryFn: () => listComments(itemId, target ? { rowVal: target.rowVal } : undefined),
+    queryFn: () => listComments(itemId, target?.rowVal),
     retry: false,
     enabled,
   });
@@ -53,16 +53,14 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
   const [mentionIdx, setMentionIdx] = useState(0);
 
   const add = useMutation({
-    mutationFn: () => createComment([itemId], body,
-      target ? { kind: 'row', rowKey: target.rowKey, rowVal: target.rowVal } : undefined),
-    onSuccess: (created) => {
+    mutationFn: () => createComment(itemId, body, target),
+    onSuccess: () => {
       setBody('');
-      qc.setQueryData<Comment[]>(key, (old = []) => [created, ...old]);
       invalidate();
     },
   });
   const toggle = useMutation({ mutationFn: (c: Comment) => setStatus(c.id, c.status === 'resolved' ? 'open' : 'resolved'), onSuccess: invalidate });
-  const remove = useMutation({ mutationFn: (id: number) => deleteComment(id), onSuccess: invalidate });
+  const remove = useMutation({ mutationFn: deleteComment, onSuccess: invalidate });
   const reply = useMutation({ mutationFn: (v: { parentId: number; body: string }) => replyToComment(v.parentId, v.body), onSuccess: invalidate });
 
   const onBodyChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -115,11 +113,11 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
       <ul className="space-y-1.5">
         {roots.map((root) => (
           <li key={root.id} className="rounded border bg-background p-1.5">
-            <CommentRow c={root} myEmail={myEmail}
+            <CommentRow c={root} myEmail={email}
               onToggle={() => toggle.mutate(root)} onDelete={() => remove.mutate(root.id)} />
             {(repliesByRoot.get(root.id) ?? []).map((r) => (
               <div key={r.id} className="mt-1.5 border-l-2 pl-2">
-                <CommentRow c={r} myEmail={myEmail} onDelete={() => remove.mutate(r.id)} />
+                <CommentRow c={r} myEmail={email} onDelete={() => remove.mutate(r.id)} />
               </div>
             ))}
             <ReplyBox onReply={(text) => reply.mutateAsync({ parentId: root.id, body: text })} />
@@ -163,7 +161,7 @@ function renderBody(text: string) {
 }
 
 function CommentRow({ c, myEmail, onToggle, onDelete }: {
-  c: Comment; myEmail?: string; onToggle?: () => void; onDelete: () => void;
+  c: Comment; myEmail: string | null; onToggle?: () => void; onDelete: () => void;
 }) {
   return (
     <>

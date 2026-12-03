@@ -8,32 +8,19 @@
  */
 import { z } from 'zod';
 
-// A row comment keys on a STABLE domain key (rowKey = the column name, e.g. 'pk') so a comment resolves
-// to the same row across the internal warehouse viewer (parquet/PMTiles) and this app (PostGIS pk).
-// rowVal = one row's thread (list); rowVals = create on N rows at once.
-export type CommentTarget = {
-  kind?: 'item' | 'row' | 'column';
-  rowKey?: string;
-  rowVal?: string;
-  rowVals?: string[];
-  column?: string;
-};
-
+// Only the fields the UI reads; zod drops the rest (target/row/column metadata the server also returns).
 const CommentSchema = z.object({
   id: z.number(),
-  item_ids: z.array(z.string()),
-  target_kind: z.enum(['item', 'row', 'column']),
-  row_key: z.string().nullable(),            // the stable-key column name (e.g. 'pk') when target_kind = row
-  row_key_vals: z.array(z.string()).nullable(), // 1..N stable key values
-  column_name: z.string().nullable(),
   parent_id: z.number().nullable(),
   body: z.string(),
   author: z.string(),
   status: z.string(),
   created_at: z.string(),
-  updated_at: z.string(),
 });
 export type Comment = z.infer<typeof CommentSchema>;
+
+/** A feature's thread: rowKey is the stable-key column (e.g. 'pk'), shared with the internal viewer. */
+export type RowTarget = { rowKey: string; rowVal: string };
 
 /** fetch wrapper — same-origin behind IAP, so the IAP session cookie authenticates; no Bearer token. */
 async function api<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {
@@ -51,28 +38,25 @@ async function api<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): P
   return schema.parse(res.status === 204 ? undefined : await res.json());
 }
 
-// Comments for an item (a hazard layer id), optionally narrowed to a row (by stable key value) or column.
-export const listComments = (itemId: string, target?: { rowVal?: string; column?: string }) => {
+// Comments for an item, optionally narrowed to one feature's thread.
+export const listComments = (itemId: string, rowVal?: string) => {
   const q = new URLSearchParams({ item_id: itemId });
-  if (target?.rowVal != null) q.set('row_val', target.rowVal);
-  if (target?.column) q.set('column', target.column);
+  if (rowVal != null) q.set('row_val', rowVal);
   return api(`/api/comments?${q.toString()}`, z.array(CommentSchema));
 };
 
-export const createComment = (itemIds: string[], body: string, target?: CommentTarget) => {
-  const rowVals = target?.rowVals ?? (target?.rowVal != null ? [target.rowVal] : null);
-  return api(`/api/comments`, CommentSchema, {
+export const createComment = (itemId: string, body: string, target?: RowTarget) =>
+  api(`/api/comments`, CommentSchema, {
     method: 'POST',
     body: JSON.stringify({
-      item_ids: itemIds,
+      item_ids: [itemId],
       body,
-      target_kind: target?.kind ?? 'item',
+      target_kind: target ? 'row' : 'item',
       row_key: target?.rowKey ?? null,
-      row_key_vals: rowVals,
-      column_name: target?.column ?? null,
+      row_key_vals: target ? [target.rowVal] : null,
+      column_name: null,
     }),
   });
-};
 
 export const replyToComment = (parentId: number, body: string) =>
   api(`/api/comments`, CommentSchema, { method: 'POST', body: JSON.stringify({ parent_id: parentId, body }) });
