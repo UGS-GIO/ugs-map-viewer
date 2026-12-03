@@ -90,7 +90,7 @@ export function reviewCatalogGroup(items: StacItem[]): GroupLayerProps | null {
     try {
       const base = resolveStacPMTilesLayer(item, { stacItemId: item.id, title: itemTitle(item), visible: false });
       base.unclassifiedFallback = true;
-      const filterFields = filterFieldsForItem(item.id);
+      const filterFields = filterFieldsForItem(item);
       if (filterFields) base.filterFields = filterFields;
       layers.push(base);
     } catch {

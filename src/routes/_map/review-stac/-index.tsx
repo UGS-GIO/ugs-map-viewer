@@ -17,7 +17,6 @@ import { useWhoami } from '@/hooks/use-whoami';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { User } from 'lucide-react';
 import { useMemo } from 'react';
-import { ReviewFilterProvider } from './-components/review-filter-context';
 import { useReviewVectorFilters, useReviewVectorSymbology } from './-components/layer-filters';
 import { useDisplacementFilterOverride, FeatureCommentsForPopup } from './-components/layer-panels';
 import { useReviewDisplacementParquetUrl, useReviewDisplacementGlStyleUrls } from './-components/use-review-displacement';
@@ -36,16 +35,14 @@ export default function ReviewStacMap() {
     [parquetUrl, glStyleUrlByStyle],
   );
   return (
-    <ReviewFilterProvider>
-      <DisplacementSourceProvider value={source}>
-        <DisplacementFilterProvider>
-          {/* The displacement panel's "Expand" opens a single pop-out owned by this provider + host. */}
-          <DisplacementAnalysisProvider>
-            <ReviewStacMapContent />
-          </DisplacementAnalysisProvider>
-        </DisplacementFilterProvider>
-      </DisplacementSourceProvider>
-    </ReviewFilterProvider>
+    <DisplacementSourceProvider value={source}>
+      <DisplacementFilterProvider>
+        {/* The displacement panel's "Expand" opens a single pop-out owned by this provider + host. */}
+        <DisplacementAnalysisProvider>
+          <ReviewStacMapContent />
+        </DisplacementAnalysisProvider>
+      </DisplacementFilterProvider>
+    </DisplacementSourceProvider>
   );
 }
 

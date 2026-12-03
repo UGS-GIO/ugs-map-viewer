@@ -8,7 +8,9 @@
  * getting them from the registry below.
  */
 import type { ExpressionSpecification, FilterSpecification } from 'maplibre-gl';
+import { z } from 'zod';
 import type { FilterFieldSpec } from '@/lib/types/mapping-types';
+import type { StacItem } from '@/lib/map/stac/stac-layer';
 
 // Auto-discovery registry: filter declarations by STAC item id. This is the config surface for the STAC
 // routes (a config-based app declares filterFields directly on its layer config instead). Prototype:
@@ -31,8 +33,39 @@ const FILTER_REGISTRY: Record<string, FilterFieldSpec[]> = {
   ],
 };
 
-export function filterFieldsForItem(itemId: string): FilterFieldSpec[] | undefined {
-  return FILTER_REGISTRY[itemId];
+// Contract for the warehouse: a STAC item may publish its own filter controls under `ugs:filters`,
+// in the FilterFieldSpec shape. Once items carry it, FILTER_REGISTRY entries can be deleted.
+const filterFieldSpecSchema = z.discriminatedUnion('kind', [
+  z.object({
+    field: z.string(),
+    label: z.string(),
+    kind: z.literal('enum'),
+    values: z.array(z.string()),
+    single: z.boolean().optional(),
+    drivesSymbology: z.boolean().optional(),
+    optionRenders: z.record(z.string(), z.string()).optional(),
+    defaultValue: z.string().optional(),
+  }),
+  z.object({
+    field: z.string(),
+    label: z.string(),
+    kind: z.literal('number-range'),
+    min: z.number(),
+    max: z.number(),
+    step: z.number().optional(),
+  }),
+]);
+const stacFiltersSchema = z.array(filterFieldSpecSchema).min(1);
+
+/** Filter controls for a STAC item: its own `ugs:filters` when valid, else the viewer registry. */
+export function filterFieldsForItem(item: Pick<StacItem, 'id' | 'properties'>): FilterFieldSpec[] | undefined {
+  const declared = item.properties['ugs:filters'];
+  if (declared !== undefined) {
+    const parsed = stacFiltersSchema.safeParse(declared);
+    if (parsed.success) return parsed.data;
+    console.warn(`[layer-filters] Ignoring invalid ugs:filters on ${item.id}:`, parsed.error.issues);
+  }
+  return FILTER_REGISTRY[item.id];
 }
 
 type EnumSpec = Extract<FilterFieldSpec, { kind: 'enum' }>;
