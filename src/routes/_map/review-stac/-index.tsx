@@ -44,7 +44,7 @@ function ReviewStacMapContent() {
       <MapShell
         actions={
           <div
-            className="flex items-center gap-2 rounded-full border bg-background/95 px-3 py-1.5 text-xs backdrop-blur-sm"
+            className="flex items-center gap-2 rounded-full border bg-background/95 p-1 text-xs backdrop-blur-sm sm:px-3 sm:py-1.5"
             title={email ?? undefined}
           >
             <Avatar className="size-6">
@@ -52,7 +52,7 @@ function ReviewStacMapContent() {
                 {user ? user.slice(0, 2).toUpperCase() : <User className="size-3" />}
               </AvatarFallback>
             </Avatar>
-            <span className="text-muted-foreground">{user ?? 'signed in'}</span>
+            <span className="hidden text-muted-foreground sm:inline">{user ?? 'signed in'}</span>
           </div>
         }
       >
