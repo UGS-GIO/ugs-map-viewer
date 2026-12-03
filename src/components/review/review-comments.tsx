@@ -98,7 +98,12 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
 
   const roots = comments.filter((c) => c.parent_id == null);
   const repliesByRoot = new Map<number, Comment[]>();
-  for (const c of comments) if (c.parent_id != null) (repliesByRoot.get(c.parent_id) ?? repliesByRoot.set(c.parent_id, []).get(c.parent_id)!).push(c);
+  for (const c of comments) {
+    if (c.parent_id == null) continue;
+    const list = repliesByRoot.get(c.parent_id) ?? [];
+    list.push(c);
+    repliesByRoot.set(c.parent_id, list);
+  }
 
   // No backend reachable (public build without the rewrite → /api/* returns the SPA HTML → parse
   // error; or 401/403/503) → render nothing.
@@ -122,7 +127,7 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
                 <CommentRow c={r} myEmail={myEmail} onDelete={() => remove.mutate(r.id)} />
               </div>
             ))}
-            <ReplyBox onReply={(text) => reply.mutate({ parentId: root.id, body: text })} pending={reply.isPending} />
+            <ReplyBox onReply={(text) => reply.mutateAsync({ parentId: root.id, body: text })} />
           </li>
         ))}
       </ul>
@@ -154,8 +159,9 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
 }
 
 function renderBody(text: string) {
-  return text.split(/(?<!\S)(@[A-Za-z0-9][A-Za-z0-9._%+-]*)/g).map((part, i) =>
-    /^@[A-Za-z0-9]/.test(part)
+  // No lookbehind (Safari < 16.4 throws on it). Two groups → split yields [text, lead, mention] triples.
+  return text.split(/(^|\s)(@[A-Za-z0-9][A-Za-z0-9._%+-]*)/g).map((part, i) =>
+    i % 3 === 2
       ? <span key={i} className="rounded bg-primary/10 px-0.5 font-medium text-primary">{part}</span>
       : part,
   );
@@ -180,17 +186,34 @@ function CommentRow({ c, myEmail, onToggle, onDelete }: {
   );
 }
 
-function ReplyBox({ onReply, pending }: { onReply: (body: string) => void; pending?: boolean }) {
+function ReplyBox({ onReply }: { onReply: (body: string) => Promise<unknown> }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const send = async () => {
+    setPending(true);
+    setFailed(false);
+    try {
+      await onReply(text.trim());
+      setText('');
+      setOpen(false);
+    } catch {
+      setFailed(true); // keep the text so the reviewer can retry
+    } finally {
+      setPending(false);
+    }
+  };
   if (!open) return <button className="mt-1 text-[11px] text-primary hover:underline" onClick={() => setOpen(true)}>Reply</button>;
   return (
-    <div className="mt-1 flex gap-1.5">
-      <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} autoFocus placeholder="Reply…" className="flex-1 text-xs" />
-      <Button size="sm" disabled={!text.trim() || pending} className="self-end"
-        onClick={() => { onReply(text.trim()); setText(''); setOpen(false); }}>
-        {pending ? '…' : 'Reply'}
-      </Button>
+    <div className="mt-1">
+      <div className="flex gap-1.5">
+        <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} autoFocus placeholder="Reply…" className="flex-1 text-xs" />
+        <Button size="sm" disabled={!text.trim() || pending} className="self-end" onClick={send}>
+          {pending ? '…' : 'Reply'}
+        </Button>
+      </div>
+      {failed && <p className="mt-1 text-destructive">Reply failed. Try again.</p>}
     </div>
   );
 }

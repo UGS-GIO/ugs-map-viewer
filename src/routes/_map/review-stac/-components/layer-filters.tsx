@@ -8,7 +8,7 @@ import type { FilterSpecification } from 'maplibre-gl';
 import type { PMTilesLayerProps, LayerProps } from '@/lib/types/mapping-types';
 import { buildFilterExpression, resolveLayerSymbology, activeEnumValue, enumSelection, isRangeValue } from '@/lib/map/layer-filters';
 import type { FilterFieldSpec } from '@/lib/types/mapping-types';
-import { isGroupLayer, isPMTilesLayer } from '@/lib/map/layer-utils';
+import { findPMTilesLayerByTitle, isGroupLayer, isPMTilesLayer } from '@/lib/map/layer-utils';
 import { useGetLayerConfigsData } from '@/hooks/use-get-layer-configs';
 import { useReviewFilters } from './review-filter-context';
 
@@ -109,19 +109,31 @@ function RangeControl({ title, field, min, max, step }: { title: string; field: 
     const clamped: [number, number] = [Math.max(min, Math.min(nlo, nhi)), Math.min(max, Math.max(nhi, nlo))];
     setFieldValue(title, field, clamped[0] === min && clamped[1] === max ? undefined : clamped);
   };
+  const parse = (raw: string, fallback: number) => {
+    const n = parseFloat(raw);
+    return Number.isNaN(n) ? fallback : n;
+  };
+  const commitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') e.currentTarget.blur();
+  };
+  // Uncontrolled so a half-typed number isn't clamped mid-keystroke; commit on blur/Enter. `key` remounts
+  // the input when the stored value changes (clamped, reset), so it always shows the committed value.
   return (
     <div className="flex items-center gap-1 text-[11px]">
-      <input type="number" value={lo} min={min} max={max} step={step ?? 1}
-        onChange={(e) => update(Number(e.target.value), hi)} className="w-16 rounded border px-1 py-0.5" />
+      <input key={`lo-${lo}`} type="number" defaultValue={lo} min={min} max={max} step={step ?? 1}
+        onBlur={(e) => update(parse(e.target.value, min), hi)} onKeyDown={commitOnEnter}
+        className="w-16 rounded border px-1 py-0.5" />
       <span className="text-muted-foreground">–</span>
-      <input type="number" value={hi} min={min} max={max} step={step ?? 1}
-        onChange={(e) => update(lo, Number(e.target.value))} className="w-16 rounded border px-1 py-0.5" />
+      <input key={`hi-${hi}`} type="number" defaultValue={hi} min={min} max={max} step={step ?? 1}
+        onBlur={(e) => update(lo, parse(e.target.value, max))} onKeyDown={commitOnEnter}
+        className="w-16 rounded border px-1 py-0.5" />
     </div>
   );
 }
 
 export function LayerFilters({ layer }: { layer: PMTilesLayerProps }) {
-  if (!layer.filterFields?.length || !layer.title) return null;
+  const title = layer.title;
+  if (!layer.filterFields?.length || !title) return null;
   return (
     <div className="space-y-2 p-2">
       {layer.filterFields.map((spec) => (
@@ -129,12 +141,12 @@ export function LayerFilters({ layer }: { layer: PMTilesLayerProps }) {
           <div className="mb-1 text-xs font-medium">{spec.label}</div>
           {spec.kind === 'enum' ? (
             spec.single ? (
-              <SingleEnumControl title={layer.title!} spec={spec} />
+              <SingleEnumControl title={title} spec={spec} />
             ) : (
-              <EnumControl title={layer.title!} field={spec.field} options={spec.values} />
+              <EnumControl title={title} field={spec.field} options={spec.values} />
             )
           ) : (
-            <RangeControl title={layer.title!} field={spec.field} min={spec.min} max={spec.max} step={spec.step} />
+            <RangeControl title={title} field={spec.field} min={spec.min} max={spec.max} step={spec.step} />
           )}
         </div>
       ))}
@@ -145,19 +157,8 @@ export function LayerFilters({ layer }: { layer: PMTilesLayerProps }) {
 /** Find a pmtiles layer by title in a (possibly nested) config tree and render its filters. For the
  *  sidebar Filters slot, which only hands us a layer title. */
 export function LayerFiltersByTitle({ title, config }: { title: string; config: LayerProps[] }) {
-  const found = findPMTilesByTitle(config, title);
+  const found = findPMTilesLayerByTitle(config, title);
   if (!found) return null;
   return <LayerFilters layer={found} />;
 }
 
-function findPMTilesByTitle(layers: LayerProps[], title: string): PMTilesLayerProps | undefined {
-  for (const l of layers) {
-    if (isGroupLayer(l) && l.layers) {
-      const r = findPMTilesByTitle(l.layers, title);
-      if (r) return r;
-    } else if (isPMTilesLayer(l) && l.title === title && l.filterFields?.length) {
-      return l;
-    }
-  }
-  return undefined;
-}

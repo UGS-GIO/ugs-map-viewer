@@ -20,7 +20,7 @@ import type { GeoJsonProperties } from 'geojson';
 import { FeatureComments } from '@/components/review/feature-comments';
 import { DISPLACEMENT_ITEM_ID } from '@/lib/map/stac/review-catalog-group';
 import { activeEnumValue } from '@/lib/map/layer-filters';
-import { isGroupLayer, isPMTilesLayer } from '@/lib/map/layer-utils';
+import { findPMTilesLayerByTitle, isGroupLayer, isPMTilesLayer } from '@/lib/map/layer-utils';
 import { useGetLayerConfigsData } from '@/hooks/use-get-layer-configs';
 import { useReviewFilters } from './review-filter-context';
 import { renderDisplacementLayerPanel } from '@/routes/_map/hazards-review/-components/popups/displacement-layer-panel';
@@ -99,7 +99,7 @@ export function FeatureCommentsForPopup({ layerTitle, properties }: {
   properties: GeoJsonProperties;
 }) {
   const layers = useGetLayerConfigsData('review-stac') ?? [];
-  const layer = findPMTilesByTitle(layers, layerTitle);
+  const layer = findPMTilesLayerByTitle(layers, layerTitle);
   if (!layer?.stacItemId) return null;
   return (
     <FeatureComments
@@ -111,17 +111,6 @@ export function FeatureCommentsForPopup({ layerTitle, properties }: {
   );
 }
 
-function findPMTilesByTitle(layers: LayerProps[], title: string): PMTilesLayerProps | undefined {
-  for (const l of layers) {
-    if (isGroupLayer(l) && l.layers) {
-      const r = findPMTilesByTitle(l.layers, title);
-      if (r) return r;
-    } else if (isPMTilesLayer(l) && l.title === title) {
-      return l;
-    }
-  }
-  return undefined;
-}
 
 /**
  * Map-filter override for the displacement layer. The generic `type` field alone would only filter by

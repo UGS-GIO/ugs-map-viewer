@@ -51,7 +51,8 @@ export function PMTilesStyleLegend({ layer }: { layer: PMTilesLayerProps }) {
     const { data: derived = [] } = useQuery({
         queryKey: ['pmtiles-style-legend', styleUrl ?? ''],
         queryFn: async () => {
-            const res = await fetch(styleUrl!);
+            if (!styleUrl) return [];
+            const res = await fetch(styleUrl);
             if (!res.ok) return [];
             const style = await res.json();
             return legendItemsFromStyle(style.layers ?? []);
