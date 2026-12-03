@@ -9,31 +9,21 @@
 import type { GeoJsonProperties } from 'geojson';
 import { ReviewComments } from './review-comments';
 
-export const DEFAULT_STABLE_KEY = 'pk';
+// Warehouse convention: every reviewable table carries a durable `pk`.
+const STABLE_KEY = 'pk';
 
-/** The durable key value for a clicked feature, or null when the layer has none. */
-export function featureCommentTarget(
-  properties: GeoJsonProperties | null | undefined,
-  stableKey: string = DEFAULT_STABLE_KEY,
-): { rowKey: string; rowVal: string } | null {
-  const v = properties?.[stableKey];
-  if (v == null || v === '') return null;
-  return { rowKey: stableKey, rowVal: String(v) };
-}
-
-export function FeatureComments({ itemId, properties, stableKey = DEFAULT_STABLE_KEY, layerTitle }: {
+export function FeatureComments({ itemId, properties, layerTitle }: {
   itemId: string;
   properties: GeoJsonProperties | null | undefined;
-  stableKey?: string;
   layerTitle?: string;
 }) {
-  const target = featureCommentTarget(properties, stableKey);
+  const value = properties?.[STABLE_KEY];
 
-  if (!target) {
+  if (value == null || value === '') {
     return (
       <div className="rounded-md border border-dashed bg-muted/30 p-2 text-xs text-muted-foreground">
         <span className="font-medium text-foreground">Feature comments unavailable</span> — this layer has
-        no durable per-feature key (<code>{stableKey}</code>), so a comment couldn&apos;t reliably stay on
+        no durable per-feature key (<code>{STABLE_KEY}</code>), so a comment couldn&apos;t reliably stay on
         this feature after the data is reprocessed. Use the layer-level Review Comments panel instead.
       </div>
     );
@@ -42,7 +32,7 @@ export function FeatureComments({ itemId, properties, stableKey = DEFAULT_STABLE
   return (
     <ReviewComments
       itemId={itemId}
-      target={target}
+      target={{ rowKey: STABLE_KEY, rowVal: String(value) }}
       label={`Comments on this feature${layerTitle ? ` — ${layerTitle}` : ''}`}
     />
   );

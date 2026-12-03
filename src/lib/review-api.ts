@@ -5,11 +5,8 @@
  *
  * Auth: NONE in the client — the app is served behind IAP, so same-origin `/api/*` requests carry the
  * IAP session cookie automatically; review-serving reads the authenticated email from the IAP header.
- * Base URL is same-origin (relative `/api`); VITE_REVIEW_API_URL may override it for local dev.
  */
 import { z } from 'zod';
-
-export const REVIEW_API_URL = import.meta.env.VITE_REVIEW_API_URL?.replace(/\/$/, '') ?? '';
 
 // A row comment keys on a STABLE domain key (rowKey = the column name, e.g. 'pk') so a comment resolves
 // to the same row across the internal warehouse viewer (parquet/PMTiles) and this app (PostGIS pk).
@@ -40,7 +37,7 @@ export type Comment = z.infer<typeof CommentSchema>;
 
 /** fetch wrapper — same-origin behind IAP, so the IAP session cookie authenticates; no Bearer token. */
 async function api<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${REVIEW_API_URL}${path}`, {
+  const res = await fetch(path, {
     ...init,
     headers: {
       'Content-Type': 'application/json',

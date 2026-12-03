@@ -4,16 +4,18 @@
  * (e.g. a public/preview build where `/whoami` 404s), so the review UI simply stays hidden there.
  */
 import { useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
 
-export type Whoami = { email: string; user: string };
+const whoamiSchema = z.object({ email: z.string(), user: z.string() });
 
 export function useWhoami() {
   const { data } = useQuery({
     queryKey: ['whoami'],
-    queryFn: async (): Promise<Whoami | null> => {
+    queryFn: async () => {
       const res = await fetch('/whoami');
       if (!res.ok) return null;
-      return res.json();
+      const parsed = whoamiSchema.safeParse(await res.json().catch(() => null));
+      return parsed.success ? parsed.data : null;
     },
     retry: false,
     staleTime: Infinity,

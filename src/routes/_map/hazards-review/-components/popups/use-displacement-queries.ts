@@ -108,9 +108,7 @@ export const displacementLatestYearsQueryOptions = () => queryOptions({
 
 export const displacementSldBinsQueryOptions = (styleName: string, source: DisplacementDataSource = { kind: 'wfs' }) => queryOptions({
     queryKey: [...queryKeys.hazards.displacementSldBins(styleName), sourceKey(source)],
-    // Review (parquet) source must NOT touch GeoServer SLD: bins (chart breaks + colors) are parsed from
-    // the review GL style instead, so they match exactly what the map draws. WFS keeps the SLD fetch.
-    // Parquet reuses the map's cached style fragment; a failed fetch leaves the charts binless.
+    // Parquet bins come from the map's own cached GL style (never GeoServer SLD); a failed fetch leaves the charts binless.
     queryFn: ({ client }) =>
         source.kind === 'parquet'
             ? client.fetchQuery(styleFragmentQueryOptions(source.glStyleUrlByStyle?.[styleName])).then(parseGlStyleBins, () => [])

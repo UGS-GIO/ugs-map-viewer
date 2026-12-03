@@ -14,8 +14,8 @@ import { DISPLACEMENT_ITEM_ID } from '@/lib/map/stac/review-catalog-group';
 import { findPMTilesLayerByTitle, flattenLeaves, isPMTilesLayer } from '@/lib/map/layer-utils';
 import { useGetLayerConfigsData } from '@/hooks/use-get-layer-configs';
 import { renderDisplacementLayerPanel } from '@/routes/_map/hazards-review/-components/popups/displacement-layer-panel';
-import { renderDisplacementLegendForTitle } from '@/routes/_map/hazards-review/-components/popups/displacement-legend';
-import { useDisplacementVectorFilters } from '@/routes/_map/hazards-review/-components/popups/displacement-vector-filters';
+import { DisplacementLegend } from '@/routes/_map/hazards-review/-components/popups/displacement-legend';
+import { useDisplacementVectorFilter } from '@/routes/_map/hazards-review/-components/popups/displacement-vector-filters';
 import { DISPLACEMENT_TYPES, type DisplacementType } from '@/routes/_map/hazards-review/-components/popups/displacement-layers';
 import { RENDER_ID_BY_TYPE } from './use-review-displacement';
 
@@ -81,7 +81,7 @@ function DisplacementStats({ layer }: { layer: PMTilesLayerProps }) {
 }
 
 function DisplacementLegendForActiveType({ layer }: { layer: PMTilesLayerProps }) {
-  return <>{renderDisplacementLegendForTitle(PER_TYPE_REVIEW_TITLE[useActiveType(layer)])}</>;
+  return <DisplacementLegend typeValue={useActiveType(layer)} />;
 }
 
 /**
@@ -104,14 +104,10 @@ export function FeatureCommentsForPopup({ layerTitle, properties }: {
   );
 }
 
-/** Map filter for the displacement layer: the InSAR panel's year/basin/quality/threshold expression for
- *  the active type (includes `type == X`), re-keyed onto the single catalog layer's title. */
+/** Map filter for the displacement layer: the InSAR panel's expression for the active type. */
 export function useDisplacementFilterOverride(): Record<string, FilterSpecification> {
   const layers = useGetLayerConfigsData('review-stac') ?? [];
   const layer = flattenLeaves(layers, isPMTilesLayer).find((l) => l.stacItemId === DISPLACEMENT_ITEM_ID);
-  const type = useActiveType(layer);
-  const byPerTypeTitle = useDisplacementVectorFilters();
-  if (!layer?.title) return {};
-  const expr = byPerTypeTitle[PER_TYPE_REVIEW_TITLE[type]];
-  return expr ? { [layer.title]: expr } : {};
+  const expr = useDisplacementVectorFilter(useActiveType(layer));
+  return layer?.title ? { [layer.title]: expr } : {};
 }
