@@ -5,6 +5,7 @@ import { addThousandsSeparator, toTitleCase } from "@/lib/utils";
 import { GeoJsonProperties } from "geojson";
 import { ucrcWellsConfig } from "@/routes/_map/-shared/layers/ucrc-wells";
 import { nonpetrolWellsConfig, nonpetrolWellsTitle } from "@/routes/_map/-shared/layers/non-petroleum-wells";
+import { geothermalWaterChemistryTable } from "@/routes/_map/-shared/layers/geothermal-water-chemistry";
 
 export { nonpetrolWellsTitle };
 
@@ -727,16 +728,6 @@ const ccsExclusionAreasConfig: PMTilesLayerProps = {
             queryable: true,
             popupFields: {
                 'Notes': { field: 'notes', type: 'string' },
-                'Type': {
-                    field: 'grade',
-                    type: 'string',
-                    transform: (value: string | null) => {
-                        const normalized = value?.toLowerCase();
-                        if (normalized === 'no-ccus-zone') return 'Exclusion Zones - Land Management';
-                        if (normalized === 'no-ccus-zone-geo') return 'Exclusion Zones - Geology';
-                        return value;
-                    }
-                },
             },
         },
     ],
@@ -1139,21 +1130,9 @@ const geothermalWellsConfig: PMTilesLayerProps = {
                 },
                 'Date': { field: 'date', type: 'string' },
                 'Reference': { field: 'reference', type: 'string' },
-                'PH': { field: 'ph', type: 'string' },
                 'Conductivity (microsiemens)': { field: 'cond', type: 'string' },
-                'Sodium': { field: 'na', type: 'string' },
-                'Calcium (mg/l)': { field: 'ca', type: 'string' },
-                'Magnesium (mg/l)': { field: 'mg', type: 'string' },
-                'Silica (mg/l)': { field: 'sio2', type: 'string' },
-                'Boron (mg/l)': { field: 'b', type: 'string' },
-                'Lithium (mg/l)': { field: 'li', type: 'string' },
-                'Bicarbonate (mg/l)': { field: 'hco3', type: 'string' },
-                'Sulfer (mg/l)': { field: 'so4', type: 'string' },
-                'Chlorine (mg/l)': { field: 'cl', type: 'string' },
-                'TDS Measured (mg/l)': { field: 'tdsm', type: 'string' },
-                'TDS Calculated (mg/l)': { field: 'tdsc', type: 'string' },
-                'Cat/Anion Charge Balance': { field: 'chgbal', type: 'string' },
             },
+            popupFieldsTable: geothermalWaterChemistryTable,
         },
     ],
 };
@@ -1239,7 +1218,7 @@ export const natCarbLocationsConfig: PMTilesLayerProps = {
     title: natCarbLocationsTitle,
     sectionHeading: 'Statewide',
     visible: false,
-    opacity: 0.3,
+    opacity: 0.8,
     sourceAgency: 'Utah Geological Survey',
     sublayers: [
         {
