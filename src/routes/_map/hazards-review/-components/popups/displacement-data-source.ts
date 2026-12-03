@@ -61,47 +61,24 @@ export function parseGlStyleBins(style: {
         const key = `${b.min}|${b.max}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        // Prefer the SLD rule identity the style publishes (ugs-styles #12). The deadband is NOT inferable
-        // from bounds: velocity's deadband is the rule named `Zero` ([-0.001, 0.001]) while its class_9
-        // ([-0.075, 0.075]) also spans zero but is real data. Fall back to the span-zero guess only for
-        // styles published before that metadata existed.
+        // Rule identity comes from the style's metadata (ugs-styles #12). The deadband can't be inferred
+        // from bounds: velocity's class_9 ([-0.075, 0.075]) also spans zero but is real data.
         const meta = l.metadata ?? {};
-        const rawRule = meta['ugs:rule'], rawTitle = meta['ugs:title'], rawZero = meta['ugs:zero'];
-        const ruleName = typeof rawRule === 'string' ? rawRule : undefined;
-        const ruleTitle = typeof rawTitle === 'string' ? rawTitle : undefined;
-        const isZero = typeof rawZero === 'boolean' ? rawZero : b.min < 0 && b.max > 0;
+        const name = meta['ugs:rule'], title = meta['ugs:title'];
+        if (typeof name !== 'string' || typeof title !== 'string') continue;
         bins.push({
-            name: ruleName ?? `gl_${b.min}_${b.max}`,
-            title: ruleTitle || binTitle(b.min, b.max, isZero),
+            name,
+            title,
             min: b.min,
             max: b.max,
             color,
-            isZero,
+            isZero: meta['ugs:zero'] === true,
             include: b.include,
             exclude: b.exclude,
         });
     }
     bins.sort((a, b) => a.min - b.min);
     return bins;
-}
-
-function binTitle(min: number, max: number, isZero: boolean): string {
-    if (isZero) return `within ±${Math.max(Math.abs(min), Math.abs(max))} in`;
-    if (min === -Infinity) return `< ${max} in`;
-    if (max === Infinity) return `≥ ${min} in`;
-    return `${min} – ${max} in`;
-}
-
-/** Fetch a review GL style URL and parse its value bins. () on any failure (charts degrade gracefully). */
-export async function fetchGlStyleBins(styleUrl: string | undefined): Promise<SldBin[]> {
-    if (!styleUrl) return [];
-    try {
-        const res = await fetch(styleUrl);
-        if (!res.ok) return [];
-        return parseGlStyleBins(await res.json());
-    } catch {
-        return [];
-    }
 }
 
 const DisplacementSourceContext = createContext<DisplacementDataSource>({ kind: 'wfs' });

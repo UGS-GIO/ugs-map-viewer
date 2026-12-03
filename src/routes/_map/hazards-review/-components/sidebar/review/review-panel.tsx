@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ReviewComments } from '@/components/review/review-comments';
-import { layerToItemId } from '@/lib/review-api';
 import { useFetchReviewableLayers } from '@/hooks/use-fetch-reviewable-layers';
 
 function ReviewPanel() {
@@ -39,7 +38,7 @@ function ReviewPanel() {
             </Select>
           </div>
 
-          {layer && <ReviewComments itemId={layerToItemId(layer)} label={`Comments — ${layers.find((l) => l.value === layer)?.label ?? layer}`} />}
+          {layer && <ReviewComments itemId={layer} label={`Comments — ${layers.find((l) => l.value === layer)?.label ?? layer}`} />}
         </CardContent>
       </Card>
     </div>

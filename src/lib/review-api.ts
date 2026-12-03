@@ -38,23 +38,6 @@ const CommentSchema = z.object({
 });
 export type Comment = z.infer<typeof CommentSchema>;
 
-const NotificationSchema = z.object({
-  id: z.number(),
-  actor: z.string(),
-  kind: z.enum(['mention', 'reply']),
-  seen_at: z.string().nullable(),
-  created_at: z.string(),
-  comment_id: z.number(),
-  body: z.string(),
-  item_ids: z.array(z.string()),
-  target_kind: z.string(),
-  row_key: z.string().nullable(),
-  row_key_vals: z.array(z.string()).nullable(),
-  column_name: z.string().nullable(),
-  parent_id: z.number().nullable(),
-});
-export type Notification = z.infer<typeof NotificationSchema>;
-
 /** fetch wrapper — same-origin behind IAP, so the IAP session cookie authenticates; no Bearer token. */
 async function api<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {
   const res = await fetch(`${REVIEW_API_URL}${path}`, {
@@ -104,15 +87,3 @@ export const deleteComment = (id: number) =>
   api(`/api/comments/${id}`, z.object({ deleted: z.number() }), { method: 'DELETE' });
 
 export const listReviewers = () => api(`/api/reviewers`, z.array(z.string()));
-
-// Map a hazards-review layer value to the warehouse STAC item id so a comment lands on the SAME thread
-// as the internal review viewer. 'hazards:hazards_qfaults_current' → 'hazards_qfaults' (drop the
-// workspace prefix + the _current suffix; the matview name already embeds the schema).
-export const layerToItemId = (layerValue: string): string =>
-  (layerValue.split(':').pop() ?? layerValue).replace(/_current$/, '');
-
-export const listNotifications = (unseen = false) =>
-  api(`/api/notifications${unseen ? '?unseen=true' : ''}`, z.array(NotificationSchema));
-
-export const markNotificationsSeen = (ids?: number[]) =>
-  api(`/api/notifications/seen`, z.object({ ok: z.boolean() }), { method: 'POST', body: JSON.stringify({ ids: ids ?? null }) });

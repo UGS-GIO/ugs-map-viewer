@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { itemTitle, reviewCatalogQueryOptions, type ReviewCatalog } from '@/lib/map/stac/review-catalog-group';
 
 export interface LayerOption {
-  value: string; // STAC item id — also the comment thread key (see layerToItemId)
+  value: string; // STAC item id — also the comment thread key
   label: string; // item title
 }
 

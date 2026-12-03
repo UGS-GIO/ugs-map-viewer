@@ -7,7 +7,8 @@ import { queryKeys } from '@/lib/query-keys'
 import { fetchAllWfsFeatures } from '@/lib/map/wfs-service'
 import { DATA_QUAL_ORDER, DISPLACEMENT_TYPE_NAME, getStyleNameForType, type DisplacementType } from './displacement-layers'
 import { fetchDisplacementSldBins, getZeroBound, type SldBin } from './displacement-sld-legend'
-import { useDisplacementSource, sourceKey, fetchDisplacementFromParquet, fetchGlStyleBins, type DisplacementDataSource } from './displacement-data-source'
+import { useDisplacementSource, sourceKey, fetchDisplacementFromParquet, parseGlStyleBins, type DisplacementDataSource } from './displacement-data-source'
+import { styleFragmentQueryOptions } from '@/components/maps/pmtiles-layer-source'
 
 export interface DisplacementProps {
     location: string
@@ -109,9 +110,10 @@ export const displacementSldBinsQueryOptions = (styleName: string, source: Displ
     queryKey: [...queryKeys.hazards.displacementSldBins(styleName), sourceKey(source)],
     // Review (parquet) source must NOT touch GeoServer SLD: bins (chart breaks + colors) are parsed from
     // the review GL style instead, so they match exactly what the map draws. WFS keeps the SLD fetch.
-    queryFn: () =>
+    // Parquet reuses the map's cached style fragment; a failed fetch leaves the charts binless.
+    queryFn: ({ client }) =>
         source.kind === 'parquet'
-            ? fetchGlStyleBins(source.glStyleUrlByStyle?.[styleName])
+            ? client.fetchQuery(styleFragmentQueryOptions(source.glStyleUrlByStyle?.[styleName])).then(parseGlStyleBins, () => [])
             : fetchDisplacementSldBins(styleName),
     staleTime: 60 * 60 * 1000,
     gcTime: 60 * 60 * 1000,

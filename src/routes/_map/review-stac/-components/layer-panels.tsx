@@ -99,7 +99,6 @@ export function FeatureCommentsForPopup({ layerTitle, properties }: {
     <FeatureComments
       itemId={layer.stacItemId}
       properties={properties}
-      stableKey={layer.stableKey}
       layerTitle={layer.title}
     />
   );
