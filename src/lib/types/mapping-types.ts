@@ -268,6 +268,8 @@ export interface PMTilesLayerProps extends BaseLayerProps {
      *  anchor to it; without one they stay disabled, since positional ids (feature_id/objectid) can
      *  re-number on reingest and would silently re-anchor a comment to a different feature. */
     stableKey?: string;
+    /** Draw features no style rule matches in neutral grey. Set for review-catalog layers so unstyled data stays visible. */
+    unclassifiedFallback?: boolean;
     /** Polygon layers only: draw the style's point-placed text once per polygon, inside its visible part, instead of once per tile. On a point layer its icons would disappear. */
     polygonLabels?: boolean;
 }

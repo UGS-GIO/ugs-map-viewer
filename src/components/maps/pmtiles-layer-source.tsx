@@ -417,7 +417,7 @@ export function PMTilesLayerSource({
 
     const specs = [
         ...buildPmtilesLayerSpecs({ layer, fragment, layerFilter, hidden, opacity, styleOverride }),
-        ...buildPmtilesUnclassifiedSpecs({ layer, fragment, layerFilter, hidden }),
+        ...(layer.unclassifiedFallback ? buildPmtilesUnclassifiedSpecs({ layer, fragment, layerFilter, hidden }) : []),
     ]
     const isLabel = (spec: LayerProps) => 'source' in spec && spec.source === labelSourceId
     const labelSpecs = specs.filter(isLabel)

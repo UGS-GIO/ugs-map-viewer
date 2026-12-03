@@ -89,6 +89,7 @@ export function reviewCatalogGroup(items: StacItem[]): GroupLayerProps | null {
   for (const item of items) {
     try {
       const base = resolveStacPMTilesLayer(item, { stacItemId: item.id, title: itemTitle(item), visible: false });
+      base.unclassifiedFallback = true;
       const filterFields = filterFieldsForItem(item.id);
       if (filterFields) base.filterFields = filterFields;
       layers.push(base);
