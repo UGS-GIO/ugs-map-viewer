@@ -1,15 +1,20 @@
 import { useMemo } from "react";
-import { useQuery, UseQueryResult } from "@tanstack/react-query";
+import { useQuery, useQueryClient, UseQueryResult, type QueryClient } from "@tanstack/react-query";
 import { LayerProps } from "@/lib/types/mapping-types";
 import { resolveStacLayerTree } from "@/lib/map/stac/stac-layer";
-import { fetchReviewCatalogGroup } from "@/lib/map/stac/review-catalog-group";
+import { itemParquetHref, reviewCatalogGroup, reviewCatalogQueryOptions } from "@/lib/map/stac/review-catalog-group";
 import { useGetCurrentPage } from "./use-get-current-page";
 
 // The /review-stac page's layers ARE the review STAC catalog (auto-discovered), not a static per-page
 // config. Same-origin behind IAP. Empty outside IAP (fetch fails) so the page just shows no layers.
 const REVIEW_STAC_PAGE = 'review-stac';
-const loadReviewStacLayers = async (): Promise<LayerProps[]> => {
-    const group = await fetchReviewCatalogGroup();
+const loadReviewStacLayers = async (queryClient: QueryClient): Promise<LayerProps[]> => {
+    const catalog = await queryClient.fetchQuery(reviewCatalogQueryOptions()).catch(() => null);
+    if (!catalog) return [];
+    const group = reviewCatalogGroup(catalog.items, (itemId) => async () => {
+        const fresh = await queryClient.fetchQuery(reviewCatalogQueryOptions());
+        return itemParquetHref(fresh.items.find((i) => i.id === itemId));
+    });
     return group ? [group] : [];
 };
 
@@ -131,6 +136,7 @@ const loadAllLayerConfigs = async (currentPage: string): Promise<LayerProps[]> =
 // Main hook that returns the full query object
 const useGetLayerConfigs = (pageName?: string, layerOrderConfigs?: LayerOrderConfig[]) => {
     const currentPage = useGetCurrentPage();
+    const queryClient = useQueryClient();
 
     // Memoize the layerOrderConfigs to prevent unnecessary re-renders
     const memoizedLayerOrderConfigs = useMemo(() => layerOrderConfigs, [JSON.stringify(layerOrderConfigs)]);
@@ -149,7 +155,7 @@ const useGetLayerConfigs = (pageName?: string, layerOrderConfigs?: LayerOrderCon
         queryFn: async (): Promise<LayerProps[] | null> => {
             // /review-stac: layers come from the review STAC catalog, not a static page config.
             if (pageName === REVIEW_STAC_PAGE || currentPage === REVIEW_STAC_PAGE) {
-                return loadReviewStacLayers();
+                return loadReviewStacLayers(queryClient);
             }
             if (pageName) {
                 // Single config workflow

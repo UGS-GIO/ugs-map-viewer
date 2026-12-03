@@ -1,27 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchReviewCatalog, itemTitle } from '@/lib/map/stac/review-catalog-group';
+import { itemTitle, reviewCatalogQueryOptions, type ReviewCatalog } from '@/lib/map/stac/review-catalog-group';
 
 export interface LayerOption {
   value: string; // STAC item id — also the comment thread key (see layerToItemId)
   label: string; // item title
 }
 
-/**
- * Reviewable layers for the comments picker — the actual review STAC catalog items (same source as the
- * auto-discovered "Review" map group), NOT a static-config name match. `value` is the STAC item id, which
- * is also the comment item id, so a comment lands on the same thread as the internal review viewer.
- */
+const toOptions = (catalog: ReviewCatalog): LayerOption[] =>
+  catalog.items
+    .map((i) => ({ value: i.id, label: itemTitle(i) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+
+/** Reviewable layers for the comments picker: the review STAC catalog items, so a comment lands on the
+ *  same thread as the internal review viewer. */
 export const useFetchReviewableLayers = (): { data: LayerOption[] } => {
-  const { data } = useQuery({
-    queryKey: ['review-catalog-layers'],
-    queryFn: async (): Promise<LayerOption[]> => {
-      const items = await fetchReviewCatalog();
-      return items
-        .map((i) => ({ value: i.id, label: itemTitle(i) }))
-        .sort((a, b) => a.label.localeCompare(b.label));
-    },
-    retry: false,
-    staleTime: 5 * 60_000,
-  });
+  const { data } = useQuery({ ...reviewCatalogQueryOptions(), select: toOptions });
   return { data: data ?? [] };
 };

@@ -141,7 +141,7 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
                   onMouseEnter={() => setMentionIdx(i)}
                   className={`block w-full px-2 py-1 text-left ${i === mentionIdx ? 'bg-muted' : ''}`}>
                   <span className="font-medium text-foreground">@{email.split('@')[0]}</span>
-                  <span className="ml-1 text-[10px] text-muted-foreground">{email}</span>
+                  <span className="ml-1 text-xs text-muted-foreground">{email}</span>
                 </button>
               </li>
             ))}
@@ -174,11 +174,11 @@ function CommentRow({ c, myEmail, onToggle, onDelete }: {
     <>
       <div className="flex flex-wrap items-baseline gap-2">
         <span className="font-medium text-foreground">{c.author.split('@')[0]}</span>
-        <span className="text-[10px] text-muted-foreground">{new Date(c.created_at).toLocaleString()}</span>
-        {c.status === 'resolved' && <Badge variant="outline" className="px-1.5 py-0 text-[10px] text-green-600">resolved</Badge>}
+        <span className="text-xs text-muted-foreground">{new Date(c.created_at).toLocaleString()}</span>
+        {c.status === 'resolved' && <Badge variant="outline" className="px-1.5 py-0 text-xs text-green-600">resolved</Badge>}
       </div>
       <p className="mt-0.5 whitespace-pre-wrap text-foreground">{renderBody(c.body)}</p>
-      <div className="mt-1 flex gap-3 text-[11px]">
+      <div className="mt-1 flex gap-3 text-xs">
         {onToggle && <button className="text-primary hover:underline" onClick={onToggle}>{c.status === 'resolved' ? 'reopen' : 'resolve'}</button>}
         {myEmail === c.author && <button className="text-destructive hover:underline" onClick={onDelete}>delete</button>}
       </div>
@@ -204,7 +204,7 @@ function ReplyBox({ onReply }: { onReply: (body: string) => Promise<unknown> }) 
       setPending(false);
     }
   };
-  if (!open) return <button className="mt-1 text-[11px] text-primary hover:underline" onClick={() => setOpen(true)}>Reply</button>;
+  if (!open) return <button className="mt-1 text-xs text-primary hover:underline" onClick={() => setOpen(true)}>Reply</button>;
   return (
     <div className="mt-1">
       <div className="flex gap-1.5">

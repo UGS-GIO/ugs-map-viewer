@@ -1,37 +1,28 @@
 /**
- * Per-layer custom panels — the generic extension point for "this layer needs more than declarative
- * filters".
- *
- * A layer gets its UI from two composable sources:
- *   1. `filterFields` (declarative, generic)  → <LayerFilters>: enum/range controls, optionally
- *      symbology-driving. Every layer gets this for free, config-based apps included.
- *   2. a plug-in registered here, keyed by STAC item id → bespoke stats/analytics + legend for layers
- *      whose needs can't be expressed declaratively.
- *
- * Displacement is the first plug-in: its `type` is a generic symbology-driving field (so the catalog's one
- * item stays one layer), while its InSAR analytics — basins, water-years, data quality, thresholds,
- * charts — come from the plug-in, scoped to whichever type is active. Adding a bespoke layer later means
- * registering one entry here; it does NOT mean touching the catalog engine or the filter engine.
+ * Per-layer plug-ins for layers that need more than their generic filters: bespoke stats and legend,
+ * keyed by STAC item id. Displacement is the first: one catalog layer whose active render (the shared
+ * `vector_symbology` param) picks the displacement type, scoping the InSAR analytics to it.
  */
 import type { ReactNode } from 'react';
 import type { FilterSpecification } from 'maplibre-gl';
-import type { PMTilesLayerProps, LayerProps, FilterFieldSpec } from '@/lib/types/mapping-types';
 import type { GeoJsonProperties } from 'geojson';
+import type { PMTilesLayerProps } from '@/lib/types/mapping-types';
 import { FeatureComments } from '@/components/review/feature-comments';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { useVectorSymbology } from '@/components/sidebar/filter/symbology-legend';
 import { DISPLACEMENT_ITEM_ID } from '@/lib/map/stac/review-catalog-group';
-import { activeEnumValue } from '@/lib/map/layer-filters';
-import { findPMTilesLayerByTitle, isGroupLayer, isPMTilesLayer } from '@/lib/map/layer-utils';
+import { findPMTilesLayerByTitle, flattenLeaves, isPMTilesLayer } from '@/lib/map/layer-utils';
 import { useGetLayerConfigsData } from '@/hooks/use-get-layer-configs';
-import { useReviewFilters } from './review-filter-context';
 import { renderDisplacementLayerPanel } from '@/routes/_map/hazards-review/-components/popups/displacement-layer-panel';
 import { renderDisplacementLegendForTitle } from '@/routes/_map/hazards-review/-components/popups/displacement-legend';
 import { useDisplacementVectorFilters } from '@/routes/_map/hazards-review/-components/popups/displacement-vector-filters';
-import { isDisplacementType, type DisplacementType } from '@/routes/_map/hazards-review/-components/popups/displacement-layers';
+import { DISPLACEMENT_TYPES, type DisplacementType } from '@/routes/_map/hazards-review/-components/popups/displacement-layers';
+import { RENDER_ID_BY_TYPE } from './use-review-displacement';
 
 export interface LayerPanelPlugin {
   /** Bespoke analytics, rendered under the layer's generic filter controls. */
   renderStats?: (layer: PMTilesLayerProps) => ReactNode;
-  /** Bespoke legend, replacing the default render-derived one. */
+  /** Bespoke legend, replacing the default render legend. */
   renderLegend?: (layer: PMTilesLayerProps) => ReactNode;
 }
 
@@ -56,43 +47,46 @@ const PER_TYPE_REVIEW_TITLE: Record<DisplacementType, string> = {
   'Vertical Displacement Rate': 'Displacement Contours - Vertical Displacement Rate: Review',
 };
 
-const symbologyField = (layer?: PMTilesLayerProps): Extract<FilterFieldSpec, { kind: 'enum' }> | undefined =>
-  layer?.filterFields?.find((f): f is Extract<FilterFieldSpec, { kind: 'enum' }> => f.kind === 'enum' && !!f.drivesSymbology);
+const typeForRender = (renderId: string | undefined): DisplacementType =>
+  DISPLACEMENT_TYPES.find((t) => RENDER_ID_BY_TYPE[t] === renderId) ?? 'Cumulative';
 
-/** Active displacement type = the value of the layer's symbology-driving enum field. Single source of
- *  truth: the same generic filter state drives the map filter, the render, and these analytics. */
+/** Active displacement type, read from the layer's active render. */
 function useActiveType(layer?: PMTilesLayerProps): DisplacementType {
-  const { values } = useReviewFilters();
-  const spec = symbologyField(layer);
-  if (!spec) return 'Cumulative';
-  const active = activeEnumValue(spec, values[layer?.title ?? ''] ?? {});
-  return isDisplacementType(active) ? active : 'Cumulative';
+  const { value } = useVectorSymbology(layer?.title ?? '');
+  return typeForRender(value || layer?.defaultRenderId || layer?.renders?.[0]?.id);
 }
 
 function DisplacementStats({ layer }: { layer: PMTilesLayerProps }) {
-  return <>{renderDisplacementLayerPanel(PER_TYPE_REVIEW_TITLE[useActiveType(layer)])}</>;
+  const type = useActiveType(layer);
+  const { setValue } = useVectorSymbology(layer.title ?? '');
+  return (
+    <div className="flex flex-col gap-2">
+      <ToggleGroup
+        type="single"
+        size="sm"
+        value={type}
+        onValueChange={(next) => {
+          const picked = DISPLACEMENT_TYPES.find((t) => t === next);
+          if (picked) setValue(RENDER_ID_BY_TYPE[picked]);
+        }}
+        aria-label="Displacement type"
+      >
+        {DISPLACEMENT_TYPES.map((t) => (
+          <ToggleGroupItem key={t} value={t} className="text-xs">{t}</ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+      {renderDisplacementLayerPanel(PER_TYPE_REVIEW_TITLE[type])}
+    </div>
+  );
 }
 
 function DisplacementLegendForActiveType({ layer }: { layer: PMTilesLayerProps }) {
   return <>{renderDisplacementLegendForTitle(PER_TYPE_REVIEW_TITLE[useActiveType(layer)])}</>;
 }
 
-function findByStacItemId(layers: LayerProps[], itemId: string): PMTilesLayerProps | undefined {
-  for (const l of layers) {
-    if (isGroupLayer(l) && l.layers) {
-      const r = findByStacItemId(l.layers, itemId);
-      if (r) return r;
-    } else if (isPMTilesLayer(l) && l.stacItemId === itemId) {
-      return l;
-    }
-  }
-  return undefined;
-}
-
 /**
  * Per-feature review comments in the popup. Resolves the clicked feature's layer to its STAC item id
  * (the comment thread key, shared with the internal review viewer) and its declared stable key.
- * Layers without a durable key render the "unavailable" note instead — see FeatureComments.
  */
 export function FeatureCommentsForPopup({ layerTitle, properties }: {
   layerTitle: string;
@@ -111,16 +105,11 @@ export function FeatureCommentsForPopup({ layerTitle, properties }: {
   );
 }
 
-
-/**
- * Map-filter override for the displacement layer. The generic `type` field alone would only filter by
- * type; the InSAR panel additionally constrains year/basin/data-quality/threshold. Those come from the
- * bespoke builder (keyed by per-type title) and are re-keyed onto the single catalog layer's title, so
- * they replace the generic expression for that one layer.
- */
+/** Map filter for the displacement layer: the InSAR panel's year/basin/quality/threshold expression for
+ *  the active type (includes `type == X`), re-keyed onto the single catalog layer's title. */
 export function useDisplacementFilterOverride(): Record<string, FilterSpecification> {
   const layers = useGetLayerConfigsData('review-stac') ?? [];
-  const layer = findByStacItemId(layers, DISPLACEMENT_ITEM_ID);
+  const layer = flattenLeaves(layers, isPMTilesLayer).find((l) => l.stacItemId === DISPLACEMENT_ITEM_ID);
   const type = useActiveType(layer);
   const byPerTypeTitle = useDisplacementVectorFilters();
   if (!layer?.title) return {};
