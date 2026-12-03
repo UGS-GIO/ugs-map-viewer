@@ -132,7 +132,7 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
 
       <div className="relative mt-2 flex gap-1.5">
         {mentions.length > 0 && (
-          <ul className="absolute bottom-full left-0 z-10 mb-1 max-h-40 w-56 overflow-auto rounded border bg-card shadow">
+          <ul onMouseDown={(e) => e.preventDefault()} className="absolute bottom-full left-0 z-10 mb-1 max-h-40 w-56 overflow-auto rounded border bg-card shadow">
             {mentions.map((email, i) => (
               <li key={email}>
                 <button type="button" onMouseDown={(e) => { e.preventDefault(); pickMention(email); }}
@@ -177,8 +177,8 @@ function CommentRow({ c, myEmail, onToggle, onDelete }: {
       </div>
       <p className="mt-0.5 whitespace-pre-wrap text-foreground">{renderBody(c.body)}</p>
       <div className="mt-1 flex gap-3 text-xs">
-        {onToggle && <button className="text-primary hover:underline" onClick={onToggle}>{c.status === 'resolved' ? 'reopen' : 'resolve'}</button>}
-        {myEmail === c.author && <button className="text-destructive hover:underline" onClick={onDelete}>delete</button>}
+        {onToggle && <button type="button" className="text-primary hover:underline" onClick={onToggle}>{c.status === 'resolved' ? 'reopen' : 'resolve'}</button>}
+        {myEmail === c.author && <button type="button" className="text-destructive hover:underline" onClick={onDelete}>delete</button>}
       </div>
     </>
   );
@@ -202,7 +202,7 @@ function ReplyBox({ onReply }: { onReply: (body: string) => Promise<unknown> }) 
       setPending(false);
     }
   };
-  if (!open) return <button className="mt-1 text-xs text-primary hover:underline" onClick={() => setOpen(true)}>Reply</button>;
+  if (!open) return <button type="button" className="mt-1 text-xs text-primary hover:underline" onClick={() => setOpen(true)}>Reply</button>;
   return (
     <div className="mt-1">
       <div className="flex gap-1.5">

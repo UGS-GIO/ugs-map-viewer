@@ -318,15 +318,17 @@ const isFilterSpecification = (v: unknown): v is maplibregl.FilterSpecification 
  * fallback and the styled layers are mutually exclusive by construction, so z-order never matters.
  */
 export function buildPmtilesUnclassifiedSpecs({
-    layer, fragment, layerFilter, hidden,
+    layer, fragment, layerFilter, hidden, opacity,
 }: {
     layer: PMTilesLayerProps
     fragment: StyleFragment
     layerFilter?: maplibregl.FilterSpecification
     hidden?: boolean
+    opacity?: number
 }): LayerProps[] {
     const sourceId = getPmtilesSourceId(layer)
     const primaryId = getPmtilesLayerId(layer)
+    const op = opacity ?? layer.opacity ?? 1
     const styleLayers = (fragment.layers ?? []).filter(
         l => l['source-layer'] == null || l['source-layer'] === layer.sourceLayer,
     )
@@ -343,9 +345,9 @@ export function buildPmtilesUnclassifiedSpecs({
         metadata: { title: layer.title, pmtilesLayer: true, pmtilesSourceId: sourceId, unclassified: true },
     } satisfies Partial<LayerProps>
     return [
-        { ...base, id: `${primaryId}-unclassified-fill`, type: 'fill', paint: { 'fill-color': FALLBACK_COLOR, 'fill-opacity': 0.25 } },
-        { ...base, id: `${primaryId}-unclassified-line`, type: 'line', paint: { 'line-color': FALLBACK_COLOR, 'line-width': 1 } },
-        { ...base, id: `${primaryId}-unclassified-circle`, type: 'circle', paint: { 'circle-color': FALLBACK_COLOR, 'circle-radius': 3, 'circle-opacity': 0.6 } },
+        { ...base, id: `${primaryId}-unclassified-fill`, type: 'fill', paint: { 'fill-color': FALLBACK_COLOR, 'fill-opacity': 0.25 * op } },
+        { ...base, id: `${primaryId}-unclassified-line`, type: 'line', paint: { 'line-color': FALLBACK_COLOR, 'line-width': 1, 'line-opacity': op } },
+        { ...base, id: `${primaryId}-unclassified-circle`, type: 'circle', paint: { 'circle-color': FALLBACK_COLOR, 'circle-radius': 3, 'circle-opacity': 0.6 * op } },
     ]
 }
 
@@ -417,7 +419,7 @@ export function PMTilesLayerSource({
 
     const specs = [
         ...buildPmtilesLayerSpecs({ layer, fragment, layerFilter, hidden, opacity, styleOverride }),
-        ...(layer.unclassifiedFallback ? buildPmtilesUnclassifiedSpecs({ layer, fragment, layerFilter, hidden }) : []),
+        ...(layer.unclassifiedFallback ? buildPmtilesUnclassifiedSpecs({ layer, fragment, layerFilter, hidden, opacity }) : []),
     ]
     const isLabel = (spec: LayerProps) => 'source' in spec && spec.source === labelSourceId
     const labelSpecs = specs.filter(isLabel)

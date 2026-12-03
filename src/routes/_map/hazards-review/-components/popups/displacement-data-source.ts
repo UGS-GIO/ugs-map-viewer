@@ -111,7 +111,9 @@ export async function fetchDisplacementFromParquet(parquetUrl: string): Promise<
   return rows.flatMap((r): DisplacementFeature[] => {
     const type = r.type;
     if (!isDisplacementType(type)) return [];
+    if (r.bbox_xmin == null || r.bbox_ymin == null || r.bbox_xmax == null || r.bbox_ymax == null) return [];
     const minx = Number(r.bbox_xmin), miny = Number(r.bbox_ymin), maxx = Number(r.bbox_xmax), maxy = Number(r.bbox_ymax);
+    if (![minx, miny, maxx, maxy].every(Number.isFinite)) return [];
     const geometry: Polygon = {
       type: 'Polygon',
       coordinates: [[[minx, miny], [maxx, miny], [maxx, maxy], [minx, maxy], [minx, miny]]],
