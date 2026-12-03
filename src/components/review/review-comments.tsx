@@ -45,6 +45,11 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
     enabled,
   });
   const invalidate = () => qc.invalidateQueries({ queryKey: key });
+  // Show the server's row right away, then refetch to pick up anything else that changed.
+  const showNow = (created: Comment) => {
+    qc.setQueryData<Comment[]>(key, (old = []) => [created, ...old]);
+    invalidate();
+  };
 
   const [body, setBody] = useState('');
   const reviewers = useQuery({ queryKey: ['review-reviewers'], queryFn: listReviewers, retry: false, enabled, staleTime: 5 * 60_000 });
@@ -54,14 +59,14 @@ export function ReviewComments({ itemId, label = 'Review comments', target }: {
 
   const add = useMutation({
     mutationFn: () => createComment(itemId, body, target),
-    onSuccess: () => {
+    onSuccess: (created) => {
       setBody('');
-      invalidate();
+      showNow(created);
     },
   });
   const toggle = useMutation({ mutationFn: (c: Comment) => setStatus(c.id, c.status === 'resolved' ? 'open' : 'resolved'), onSuccess: invalidate });
   const remove = useMutation({ mutationFn: deleteComment, onSuccess: invalidate });
-  const reply = useMutation({ mutationFn: (v: { parentId: number; body: string }) => replyToComment(v.parentId, v.body), onSuccess: invalidate });
+  const reply = useMutation({ mutationFn: (v: { parentId: number; body: string }) => replyToComment(v.parentId, v.body), onSuccess: showNow });
 
   const onBodyChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const v = e.target.value;
