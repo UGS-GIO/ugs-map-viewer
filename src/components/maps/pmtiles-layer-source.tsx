@@ -16,6 +16,7 @@ import { queryOptions, useQueries } from '@tanstack/react-query'
 import { Source, Layer, useMap, type LayerProps } from 'react-map-gl/maplibre'
 import type * as maplibregl from 'maplibre-gl'
 import type { PMTilesLayerProps, PMTilesRender } from '@/lib/types/mapping-types'
+import { convertFilter } from '@maplibre/maplibre-gl-style-spec'
 import { buildFragmentLayerSpec } from '@/lib/map/layer-utils'
 import type { WfsLayerFeature } from '@/hooks/use-wfs-layer-data'
 import { labelDiff, toFeatureCollection, viewportLabelPoints, type LabelPoints } from '@/lib/map/viewport-labels'
@@ -305,6 +306,51 @@ export function buildPmtilesLayerSpecs({
     })
 }
 
+const FALLBACK_COLOR = '#9ca3af'
+
+const isFilterSpecification = (v: unknown): v is maplibregl.FilterSpecification =>
+    typeof v === 'boolean' || (Array.isArray(v) && typeof v[0] === 'string')
+
+/**
+ * Features matching NO style rule draw nothing (the styles are per-rule, no catch-all). Render a
+ * neutral fallback for them so data that fell through symbology is still visible. Filter = none of the
+ * rule filters; if any rule is unfiltered (a real catch-all), everything is classified → skip. The
+ * fallback and the styled layers are mutually exclusive by construction, so z-order never matters.
+ */
+export function buildPmtilesUnclassifiedSpecs({
+    layer, fragment, layerFilter, hidden, opacity,
+}: {
+    layer: PMTilesLayerProps
+    fragment: StyleFragment
+    layerFilter?: maplibregl.FilterSpecification
+    hidden?: boolean
+    opacity?: number
+}): LayerProps[] {
+    const sourceId = getPmtilesSourceId(layer)
+    const primaryId = getPmtilesLayerId(layer)
+    const op = opacity ?? layer.opacity ?? 1
+    const styleLayers = (fragment.layers ?? []).filter(
+        l => l['source-layer'] == null || l['source-layer'] === layer.sourceLayer,
+    )
+    const hasCatchAll = styleLayers.some(l => !l.filter)
+    const ruleFilters = styleLayers.map(l => l.filter).filter(isFilterSpecification).map(f => convertFilter(f))
+    if (hasCatchAll || ruleFilters.length === 0) return []
+    const extra = [layer.featureFilter, layerFilter].filter(isFilterSpecification).map(f => convertFilter(f))
+    const filter: maplibregl.ExpressionSpecification = ['all', ['!', ['any', ...ruleFilters]], ...extra]
+    const base = {
+        source: sourceId,
+        'source-layer': layer.sourceLayer,
+        layout: { visibility: hidden ? 'none' : 'visible' },
+        filter,
+        metadata: { title: layer.title, pmtilesLayer: true, pmtilesSourceId: sourceId, unclassified: true },
+    } satisfies Partial<LayerProps>
+    return [
+        { ...base, id: `${primaryId}-unclassified-fill`, type: 'fill', paint: { 'fill-color': FALLBACK_COLOR, 'fill-opacity': 0.25 * op } },
+        { ...base, id: `${primaryId}-unclassified-line`, type: 'line', paint: { 'line-color': FALLBACK_COLOR, 'line-width': 1, 'line-opacity': op } },
+        { ...base, id: `${primaryId}-unclassified-circle`, type: 'circle', paint: { 'circle-color': FALLBACK_COLOR, 'circle-radius': 3, 'circle-opacity': 0.6 * op } },
+    ]
+}
+
 export function PMTilesLayerSource({
     layer, fragment, activeSymbology, beforeId, layerFilter, hidden, opacity, styleOverride,
 }: {
@@ -371,7 +417,10 @@ export function PMTilesLayerSource({
         }
     }, [layer.polygonLabels, layer.sourceLayer, hidden, mapRef, sourceId, labelSourceId])
 
-    const specs = buildPmtilesLayerSpecs({ layer, fragment, layerFilter, hidden, opacity, styleOverride })
+    const specs = [
+        ...buildPmtilesLayerSpecs({ layer, fragment, layerFilter, hidden, opacity, styleOverride }),
+        ...(layer.unclassifiedFallback ? buildPmtilesUnclassifiedSpecs({ layer, fragment, layerFilter, hidden, opacity }) : []),
+    ]
     const isLabel = (spec: LayerProps) => 'source' in spec && spec.source === labelSourceId
     const labelSpecs = specs.filter(isLabel)
 

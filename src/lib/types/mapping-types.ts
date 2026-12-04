@@ -1,5 +1,6 @@
 import { FeatureCollection, GeoJsonProperties } from "geojson"
 import type { FilterSpecification } from "maplibre-gl"
+import type { FilterSchema } from "@/lib/filter/types"
 
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -257,9 +258,14 @@ export interface PMTilesLayerProps extends BaseLayerProps {
     featureFilter?: FilterSpecification;
     /** Optional sublayer config for popups/queries */
     sublayers?: ExtendedSublayerProperties[];
+    /** Filter controls derived at runtime (e.g. from a STAC item's columns), for layers not in a static schema. */
+    filterSchema?: FilterSchema;
+    /** Draw features no style rule matches in neutral grey. Set for review-catalog layers so unstyled data stays visible. */
+    unclassifiedFallback?: boolean;
     /** Polygon layers only: draw the style's point-placed text once per polygon, inside its visible part, instead of once per tile. On a point layer its icons would disappear. */
     polygonLabels?: boolean;
 }
+
 
 export interface WFSLayerProps extends BaseLayerProps {
     type: 'wfs';

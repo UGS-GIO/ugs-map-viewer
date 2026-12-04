@@ -9,11 +9,14 @@ export const useSchemaParquetUrl = (schema: FilterSchema, assetKey: string = 'da
         queryKey: ['schema-parquet-url', stacItemId, assetKey],
         queryFn: async () => {
             if (!stacItemId) return null;
-            const href = await fetchStacAssetHref(stacItemId, assetKey);
+            const href = schema.resolveParquetUrl
+                ? await schema.resolveParquetUrl()
+                : await fetchStacAssetHref(stacItemId, assetKey);
             return href ?? null;
         },
         enabled: !!stacItemId,
-        staleTime: 1000 * 60 * 30,
+        // A resolver hands out short-lived signed URLs; it caches them itself, so re-ask on mount.
+        staleTime: schema.resolveParquetUrl ? 0 : 1000 * 60 * 30,
     });
     return { parquetUrl: data ?? undefined, isResolving: !!stacItemId && data === undefined };
 };

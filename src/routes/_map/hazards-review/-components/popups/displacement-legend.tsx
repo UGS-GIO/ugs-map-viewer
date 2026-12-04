@@ -41,7 +41,7 @@ function LegendGroup({ label, bins, unit }: { label: string; bins: SldBin[]; uni
     )
 }
 
-function DisplacementLegend({ typeValue }: { typeValue: DisplacementType }) {
+export function DisplacementLegend({ typeValue }: { typeValue: DisplacementType }) {
     const styleName = getStyleNameForType(typeValue) ?? ''
     const { data: bins = [], isLoading } = useDisplacementSldBins(styleName)
 

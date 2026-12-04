@@ -34,6 +34,12 @@ export const DISPLACEMENT_LAYERS = {
 export type DisplacementLayerTitle = keyof typeof DISPLACEMENT_LAYERS
 export type DisplacementType = typeof DISPLACEMENT_LAYERS[DisplacementLayerTitle]['type']
 
+export const DISPLACEMENT_TYPES: readonly DisplacementType[] = ['Cumulative', 'Yearly', 'Vertical Displacement Rate']
+
+export function isDisplacementType(value: unknown): value is DisplacementType {
+    return DISPLACEMENT_TYPES.some(t => t === value)
+}
+
 export function isDisplacementLayerTitle(title: string): title is DisplacementLayerTitle {
     return title in DISPLACEMENT_LAYERS
 }

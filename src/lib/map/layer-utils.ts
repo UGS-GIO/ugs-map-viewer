@@ -121,6 +121,11 @@ export function findLayerByTitle(layers: LayerProps[], title: string): LayerProp
   return null
 }
 
+export function findPMTilesLayerByTitle(layers: LayerProps[], title: string): PMTilesLayerProps | undefined {
+  const layer = findLayerByTitle(layers, title)
+  return layer && isPMTilesLayer(layer) ? layer : undefined
+}
+
 /**
  * Titles of every group enclosing `title`, outermost first. Empty when the layer
  * is top-level or absent. Turning a layer on switches all of these on, since any
