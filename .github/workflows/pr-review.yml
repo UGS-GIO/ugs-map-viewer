@@ -17,5 +17,5 @@ jobs:
       issues: write
     # Ref stays `v1`: the WIF trust condition matches on `job_workflow_ref`, so a commit pin
     # fails auth with IAM_PERMISSION_DENIED until that binding is widened.
-    uses: UGS-GIO/ugs-gha-pr-review/.github/workflows/review.yml@v1
+    uses: ut-dnr-ugs/ugs-gha-pr-review/.github/workflows/review.yml@v1
     secrets: inherit

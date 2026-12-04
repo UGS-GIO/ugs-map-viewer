@@ -11,7 +11,7 @@ interface SocialLinksProps {
 export const SocialLinks = ({
     className,
     iconClassName = "h-4 w-4 text-muted-foreground hover:text-foreground transition-colors",
-    githubUrl = "https://github.com/UGS-GIO"
+    githubUrl = "https://github.com/ut-dnr-ugs"
 }: SocialLinksProps) => {
     return (
         <div className={cn("flex items-center gap-1.5", className)}>

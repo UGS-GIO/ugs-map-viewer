@@ -20,7 +20,7 @@ const MapFooter = () => {
                 <SocialLinks
                     className="shrink-0 space-x-1 gap-0 md:space-x-1.5"
                     iconClassName="stroke-foreground h-3.5 w-3.5 md:h-4 md:w-4"
-                    githubUrl="https://github.com/UGS-GIO/ugs-map-viewer"
+                    githubUrl="https://github.com/ut-dnr-ugs/ugs-map-viewer"
                 />
                 <Link to="https://utahmapstore.com/" className="shrink-0">
                     <span className="sr-only">Utah Map Store</span>
