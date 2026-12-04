@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { bandShallowMagnitude, getPopulatedBinBoundaries } from './displacement-thresholds'
 import type { Feature, Polygon, MultiPolygon } from 'geojson'
 import { PROD_GEOSERVER_URL } from '@/lib/constants'
@@ -106,10 +106,10 @@ export const displacementLatestYearsQueryOptions = () => queryOptions({
     refetchOnWindowFocus: false,
 })
 
-export const displacementSldBinsQueryOptions = (styleName: string, source: DisplacementDataSource = { kind: 'wfs' }) => queryOptions({
+export const displacementSldBinsQueryOptions = (styleName: string, source: DisplacementDataSource, client: QueryClient) => queryOptions({
     queryKey: [...queryKeys.hazards.displacementSldBins(styleName), sourceKey(source)],
     // Parquet bins come from the map's own cached GL style (never GeoServer SLD); a failed fetch leaves the charts binless.
-    queryFn: ({ client }) =>
+    queryFn: () =>
         source.kind === 'parquet'
             ? client.fetchQuery(styleFragmentQueryOptions(source.glStyleUrlByStyle?.[styleName])).then(parseGlStyleBins, () => [])
             : fetchDisplacementSldBins(styleName),
@@ -137,7 +137,7 @@ export function useDisplacementFeaturesByType(type: DisplacementType) {
 }
 
 export function useDisplacementSldBins(styleName: string) {
-    return useQuery(displacementSldBinsQueryOptions(styleName, useDisplacementSource()))
+    return useQuery(displacementSldBinsQueryOptions(styleName, useDisplacementSource(), useQueryClient()))
 }
 
 // Resolve the SLD "Zero" deadband for a charted type. Returns null when bins
@@ -149,7 +149,7 @@ export function useDisplacementSldZeroBound(type: DisplacementType): number | nu
         [],
     )
     const { data = null } = useQuery({
-        ...displacementSldBinsQueryOptions(styleName, useDisplacementSource()),
+        ...displacementSldBinsQueryOptions(styleName, useDisplacementSource(), useQueryClient()),
         select,
     })
     return data

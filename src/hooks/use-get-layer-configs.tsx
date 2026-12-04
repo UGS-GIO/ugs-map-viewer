@@ -137,6 +137,9 @@ const loadAllLayerConfigs = async (currentPage: string): Promise<LayerProps[]> =
 const useGetLayerConfigs = (pageName?: string, layerOrderConfigs?: LayerOrderConfig[]) => {
     const currentPage = useGetCurrentPage();
     const queryClient = useQueryClient();
+    const isReviewStac = pageName === REVIEW_STAC_PAGE || currentPage === REVIEW_STAC_PAGE;
+    // Review layers carry signed URLs from the catalog: rebuild them whenever the catalog refetches.
+    const { dataUpdatedAt: catalogUpdatedAt } = useQuery({ ...reviewCatalogQueryOptions(), enabled: isReviewStac });
 
     // Memoize the layerOrderConfigs to prevent unnecessary re-renders
     const memoizedLayerOrderConfigs = useMemo(() => layerOrderConfigs, [JSON.stringify(layerOrderConfigs)]);
@@ -144,17 +147,17 @@ const useGetLayerConfigs = (pageName?: string, layerOrderConfigs?: LayerOrderCon
     // Create a stable query key that includes namespace (currentPage)
     const queryKey = useMemo(() => {
         if (pageName) {
-            return ['layerConfigs', 'single', 'namespace', currentPage, 'pageName', pageName, 'orderConfigs', memoizedLayerOrderConfigs];
+            return ['layerConfigs', 'single', 'namespace', currentPage, 'pageName', pageName, 'orderConfigs', memoizedLayerOrderConfigs, 'catalog', isReviewStac ? catalogUpdatedAt : 0];
         } else {
-            return ['layerConfigs', 'all', 'namespace', currentPage, 'orderConfigs', memoizedLayerOrderConfigs];
+            return ['layerConfigs', 'all', 'namespace', currentPage, 'orderConfigs', memoizedLayerOrderConfigs, 'catalog', isReviewStac ? catalogUpdatedAt : 0];
         }
-    }, [pageName, currentPage, memoizedLayerOrderConfigs]);
+    }, [pageName, currentPage, memoizedLayerOrderConfigs, isReviewStac, catalogUpdatedAt]);
 
     const query = useQuery({
         queryKey,
         queryFn: async (): Promise<LayerProps[] | null> => {
             // /review-stac: layers come from the review STAC catalog, not a static page config.
-            if (pageName === REVIEW_STAC_PAGE || currentPage === REVIEW_STAC_PAGE) {
+            if (isReviewStac) {
                 return loadReviewStacLayers(queryClient);
             }
             if (pageName) {
